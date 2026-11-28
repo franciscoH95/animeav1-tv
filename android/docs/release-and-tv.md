@@ -15,9 +15,10 @@ empujado: el script compila el release FIRMADO, comprueba la firma y que el APK 
 ejemplo, calcula el sha256, escribe el `update.json`, crea y empuja el tag `vX` y publica el release
 con `animeav1.apk` + `update.json`. Las notas son las que ve el usuario en la TV: en castellano
 llano, qué cambia para él, no los commits.
-⚠️ Antes de publicar conviene comparar el certificado con el del release anterior
-(`apksigner verify --print-certs` sobre los dos APK): si no coincide, ninguna TV podrá actualizar y
-el daño ya estará publicado. Con la clave de siempre (ver "No perder los datos" §3) sale `2fab1c96…e466`.
+⚠️ **El script comprueba el certificado** antes de publicar (`EXPECTED_CERT` en `tools/release.sh`,
+con `apksigner verify --print-certs`) y para si no es el de siempre, `2fab1c96…e466` (ver "No perder
+los datos" §3): con otra firma ninguna TV podría actualizar y el daño ya estaría publicado. Antes había
+que hacerlo a mano. Si algún día se rota la clave a propósito, hay que cambiar esa constante.
 
 **De dónde se lee.** `BuildConfig.UPDATE_MANIFEST_URL`, que `app/build.gradle.kts` compone con la
 propiedad `githubRepo` de `gradle.properties`:

@@ -63,6 +63,12 @@ APKSIGNER=$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1
 [ -x "$APKSIGNER" ] || die "no encuentro apksigner en $SDK/build-tools"
 "$APKSIGNER" verify "$APK" >/dev/null 2>&1 || die "el APK no está firmado"
 
+# ⚠️ Firmado, y con LA clave de siempre: un APK con otra firma no lo instala ninguna TV que ya tenga
+# la app (INSTALL_FAILED_UPDATE_INCOMPATIBLE), y una vez publicado el daño ya está hecho.
+EXPECTED_CERT="2fab1c96e2f78393cd9b10e34a3025c5af441640cba97bea45cef0ef3f23e466"
+CERT=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+[ "$CERT" = "$EXPECTED_CERT" ] || die "el APK está firmado con otro certificado (${CERT:-ninguno}); se esperaba $EXPECTED_CERT"
+
 # ⚠️ Que el APK sepa dónde buscar SUS actualizaciones. Publicar uno con la URL de ejemplo deja a
 # quien lo instale sin OTA para siempre, y solo se arregla instalando a mano otra vez.
 if unzip -p "$APK" 'classes*.dex' 2>/dev/null | strings | grep -q "TU-USUARIO"; then
