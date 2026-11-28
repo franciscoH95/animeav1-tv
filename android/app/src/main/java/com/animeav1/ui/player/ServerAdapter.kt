@@ -19,7 +19,11 @@ import com.animeav1.data.model.EmbedServer
  * de la lista de embeds dejaron de coincidir con las posiciones del adapter en cuanto se
  * intercalaron cabeceras.
  */
-class ServerAdapter(private val onClick: (EmbedServer) -> Unit)
+class ServerAdapter(
+    /** Cómo se presenta cada fuente (ServerLabel con los datos del aparato y las marcas de fallo). */
+    private val describe: (EmbedServer) -> ServerLabel,
+    private val onClick: (EmbedServer) -> Unit
+)
     : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed class Row {
@@ -95,9 +99,9 @@ class ServerAdapter(private val onClick: (EmbedServer) -> Unit)
 
     private fun bindServer(holder: ServerVH, embed: EmbedServer) {
         val isSelected = embed == selected
-        holder.name.text = embed.server.replaceFirstChar { it.uppercase() }
-        holder.type.text = serverTypeLabel(embed)
-        holder.icon.text = serverIcon(embed)
+        val label = describe(embed)
+        holder.name.text = label.title
+        holder.type.text = label.detail
         holder.selected.visibility = if (isSelected) View.VISIBLE else View.GONE
         holder.itemView.alpha = if (selected != null && !isSelected) 0.6f else 1f
         holder.itemView.setOnClickListener { onClick(embed) }
@@ -112,34 +116,6 @@ class ServerAdapter(private val onClick: (EmbedServer) -> Unit)
         AudioTrack.DUB -> R.string.audio_dub_header
     }
 
-    /**
-     * Los rótulos solo cubren los servidores que [com.animeav1.data.EmbedParser] deja pasar; los
-     * que se filtran (StreamTape, UPNShare, DoodStream…) ya no llegan aquí y se les quitaron sus
-     * ramas, que además mentían llamándolos "MP4 directo".
-     */
-    private fun serverTypeLabel(e: EmbedServer): String {
-        val lower = e.url.lowercase() + e.server.lowercase()
-        return when {
-            // Byse: un master.m3u8 con UNA variante 1080p (24 de 24 resueltos). Si algún día trae
-            // otras resoluciones, este rótulo mentiría: cámbialo.
-            lower.contains("byse") -> "HLS 1080p"
-            // Voe también acaba en un master.m3u8 (ver VoeParser).
-            lower.contains("m3u8") || lower.contains("hls") || lower.contains("voe") -> "HLS Stream"
-            // Los dos progresivos: el .mp4 sale en texto plano del HTML del embed.
-            lower.contains("mp4upload") || lower.contains("yourupload") -> "MP4 directo"
-            else -> "Embed"
-        }
-    }
-
-    private fun serverIcon(e: EmbedServer): String {
-        val lower = e.url.lowercase() + e.server.lowercase()
-        return when {
-            lower.contains("m3u8") || lower.contains("hls") || lower.contains("voe") || lower.contains("byse") -> "📡"
-            lower.contains("mp4upload") || lower.contains("yourupload") -> "▶"
-            else -> "🌐"
-        }
-    }
-
     class HeaderVH(v: View) : RecyclerView.ViewHolder(v) {
         val label: TextView = v.findViewById(R.id.track_header)
     }
@@ -147,7 +123,6 @@ class ServerAdapter(private val onClick: (EmbedServer) -> Unit)
     class ServerVH(v: View) : RecyclerView.ViewHolder(v) {
         val name:     TextView = v.findViewById(R.id.server_name)
         val type:     TextView = v.findViewById(R.id.server_type)
-        val icon:     TextView = v.findViewById(R.id.server_icon)
         val selected: TextView = v.findViewById(R.id.server_selected)
     }
 

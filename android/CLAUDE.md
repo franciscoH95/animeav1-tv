@@ -89,7 +89,7 @@ ui/
   update/               UpdateActivity ("Hay una versión nueva" → descarga → instala)
 AnimeApp.kt             Application; AnimeRepository.init(); appScope (ver más abajo)
 
-app/src/test/            tests JVM puros (JUnit4), 226 en total. Fixtures REALES capturados del
+app/src/test/            tests JVM puros (JUnit4), 234 en total. Fixtures REALES capturados del
                          sitio en test/resources/: catalogo__data.json, mp4upload-embed.html,
                          episodio__data.json (dandadan ep.1 — el único con SUB *y* DUB; captura
                          del 2026-09-24, ya con Voe y Byse) y las dos páginas de Voe
@@ -745,6 +745,13 @@ lleva el `EmbedServer` entero. Si añades comparaciones por nombre, vuelves a me
   La cuenta atrás (`startNextCountdown`) suma **tiempo reproduciendo** a pasos de 40 ms: la barra
   avanza suave, el texto solo se reescribe al cambiar el segundo, y con el vídeo en pausa las dos
   se paran (medido: pausada, dos capturas a 4 s de distancia son idénticas).
+- **Cada fuente se presenta por lo que importa para elegir** (`ServerLabel`, mitad pura con tests),
+  no por su tecnología ("HLS Stream", "MP4 directo" no ayudaban): arriba la calidad y si se verá
+  bien en ESTA tele —"1080p · Mejor calidad" (Byse), "720p · Funciona en cualquier tele" (Voe),
+  "1080p · Puede ir a tirones en esta tele" (MP4Upload/HLS sin AV1 por hardware, `Av1Support`),
+  "Puede no verse en esta tele" (YourUpload, High 10)—; abajo el proveedor y "No respondió hace
+  poco" si tiene marca de fallo (`failurePenalty`). ⚠️ Nada de "Rápido": la velocidad de un
+  proveedor cambia de un momento a otro (ver MP4Upload) y prometerla sería mentir.
 - **Panel de servidores** (DPAD-ARRIBA o botón ☰): lista lateral **agrupada por pista de audio**, con
   cabeceras `SUBTITULADO` / `DOBLADO` (`item_server_header.xml`); al elegir, re-resuelve y reproduce desde
   la misma posición. `ServerAdapter` tiene por eso **dos view types**: las cabeceras son

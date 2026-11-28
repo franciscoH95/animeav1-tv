@@ -382,7 +382,13 @@ class PlayerActivity : FragmentActivity() {
         // ⚠️ `pendingServerSwitch` también cuenta: durante un fallback automático el player ya se
         // liberó (player == null) pero hay un cambio en marcha con la posición guardada. Sin eso,
         // elegir otra fuente justo entonces salía con "¿Continuar viendo?" a mitad de episodio.
-        serverAdapter = ServerAdapter { embed ->
+        serverAdapter = ServerAdapter(describe = { embed ->
+            ServerLabel.of(
+                embed.server, embed.url,
+                hardwareAv1 = Av1Support.hardwareMain10,
+                failedRecently = AnimeRepository.failurePenalty(embed.url) > 0
+            )
+        }) { embed ->
             onServerSelected(embed, fromUser = true, switchInPlace = player != null || pendingServerSwitch)
         }
         serverLayout = androidx.recyclerview.widget.LinearLayoutManager(this)
