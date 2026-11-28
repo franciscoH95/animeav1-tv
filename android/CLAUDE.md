@@ -56,6 +56,8 @@ data/
   AiringSchedule.kt     mitad PURA del cálculo del PRÓXIMO episodio (ancla + cadencia); ver abajo
   MediaType.kt          mitad PURA que DEDUCE el tipo (el sitio llama "TV Anime" hasta a las
                         películas); ver "El tipo que publica el sitio está mal"
+  Recommendations.kt    mitad PURA del banner de recomendadas de Inicio: cómo se intercalan las
+                        fuentes y los topes (ver "Banner de recomendadas")
   AnimeImages.kt        mitad PURA: las URLs del CDN (portada, backdrop y MINIATURA por episodio),
                         que son convenciones y no datos de la API
   UpdateManifest.kt     mitad PURA del OTA: leer update.json y decidir si hay algo que ofrecer
@@ -68,7 +70,8 @@ data/
   local/ (Room)         Entities.kt, Daos.kt, AppDatabase.kt
   model/Models.kt       Anime, Series, EpisodeRef, AudioTrack, EmbedServer, ScheduleItem, etc.
 viewmodel/              BrowseViewModel, ScheduleViewModel, LocalViewModel, SeriesViewModel, PlayerViewModel,
-                        HomeViewModel (filas de descubrimiento del Inicio; ver "Navegación")
+                        HomeViewModel (filas de descubrimiento del Inicio; ver "Navegación"),
+                        BannerViewModel (el banner de recomendadas, por perfil)
 ui/
   MainActivity.kt       4 tabs (Inicio/Catálogo/Horario/MiLista) + contenedor de fragments
   home/ browse/ schedule/ mylist/ series/ player/   (browse/ incluye SearchActivity a pantalla completa)
@@ -86,7 +89,7 @@ ui/
   update/               UpdateActivity ("Hay una versión nueva" → descarga → instala)
 AnimeApp.kt             Application; AnimeRepository.init(); appScope (ver más abajo)
 
-app/src/test/            tests JVM puros (JUnit4), 190 en total. Fixtures REALES capturados del
+app/src/test/            tests JVM puros (JUnit4), 198 en total. Fixtures REALES capturados del
                          sitio en test/resources/: catalogo__data.json, mp4upload-embed.html,
                          episodio__data.json (dandadan ep.1 — el único con SUB *y* DUB; captura
                          del 2026-09-24, ya con Voe y Byse) y las dos páginas de Voe
@@ -1285,6 +1288,27 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
 *Mi lista · Por ver*, y tres filas de **descubrimiento** del catálogo (*En emisión*, *Mejor valorados*,
 *Películas*). Las locales salen de Room; las de descubrimiento de `HomeViewModel`.
 
+- **Banner de recomendadas** (`ui/home/HomeBannerView` + `BannerViewModel` + `data/Recommendations`),
+  arriba del todo, encima de *Continuar viendo*. Una diapositiva cada vez: backdrop, título,
+  puntuación · estado · tipo y 2 líneas de sinopsis; puntos debajo. Es UNA parada de foco: IZQ/DER
+  cambian de diapositiva, CENTRO abre la ficha, y avanza solo cada 8 s salvo con el foco puesto.
+  - **De dónde salen:** se intercalan de una en una las *Series relacionadas* de hasta 3 series de
+    Viendo/Favoritos (intercaladas a su vez entre sí, para que una franquicia larga no se coma la
+    cuota), *En emisión* y *Mejor valorados*. Fuera lo que el perfil ya tiene (`getFavorites`, que
+    incluye las filas `none` de *Continuar viendo*): recomendar es descubrir. También EN VIVO: añadir
+    una serie del banner a una lista la quita de él.
+  - ⚠️ **Solo entran las que tienen backdrop nítido** (`AnimeImages.isSharpBanner`), y eso cuesta
+    pedir su ficha y descargar el backdrop: el catálogo no trae ni backdrop ni puntuación. Se miran
+    como mucho 16 candidatas en tandas de 4 y se para en 8. La comprobación usa la MISMA petición de
+    Coil que el pintado (`BannerViewModel.bannerRequest`), así que al mostrarlo sale de caché.
+  - Con menos de 3 (calculando, sin red, o el perfil se las ha ido añadiendo) se esconde entero.
+    Se recalcula al cambiar de perfil.
+  - ⚠️ **IZQ/DER se consumen también en los extremos**: el banner ocupa todo el ancho y
+    `FocusFinder` se llevaría el foco a una tarjeta de la fila de abajo.
+  - ⚠️ **El banner y *Continuar viendo* no caben a la vez** (medido en 4K: área útil ~1860 px,
+    *Continuar viendo* 1166, el banner ~1030 con márgenes). Decisión del dueño: si hay algo que
+    reanudar el foco inicial va ahí, el scroll ancla esa fila y el banner queda encima, a una
+    pulsación de ARRIBA. Sin nada que reanudar, el foco inicial va al banner (`bestFocusTarget`).
 - **Quitar de *Continuar viendo*: mantener pulsado** sobre la tarjeta (mismo gesto que la rejilla de
   episodios de la ficha, que es donde la app ya esconde la acción secundaria de una tarjeta).
   Pregunta antes, porque **borra el punto de reanudación** y el gesto es hermano del que abre la

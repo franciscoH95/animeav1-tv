@@ -11,6 +11,7 @@ import android.view.ViewTreeObserver
 import android.widget.TextView
 import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -24,7 +25,10 @@ import com.animeav1.data.local.ContinueItem
 import com.animeav1.data.local.FavoriteSeries
 import androidx.annotation.StringRes
 import com.animeav1.data.local.ListType
+import com.animeav1.data.Recommendations
 import com.animeav1.data.model.Anime
+import com.animeav1.data.model.Series
+import com.animeav1.viewmodel.BannerViewModel
 import com.animeav1.viewmodel.HomeViewModel
 import com.animeav1.ui.MainActivity
 import com.animeav1.ui.RowLayoutManager
@@ -41,6 +45,8 @@ class HomeFragment : Fragment() {
 
     private lateinit var localVm: LocalViewModel
     private lateinit var homeVm: HomeViewModel
+    private lateinit var bannerVm: BannerViewModel
+    private lateinit var banner: HomeBannerView
 
     /** Vistas de cada fila de descubrimiento, para poder actualizarlas sin volver a inflar. */
     private val discoveryRows = mutableMapOf<HomeViewModel.Kind, DiscoveryRow>()
@@ -94,17 +100,20 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         localVm = ViewModelProvider(requireActivity())[LocalViewModel::class.java]
         homeVm = ViewModelProvider(requireActivity())[HomeViewModel::class.java]
+        bannerVm = ViewModelProvider(requireActivity())[BannerViewModel::class.java]
 
         scroll          = view.findViewById(R.id.home_scroll)
         continueSection = view.findViewById(R.id.continue_section)
         viendoSection   = view.findViewById(R.id.viendo_section)
         porverSection   = view.findViewById(R.id.porver_section)
         emptyView       = view.findViewById(R.id.home_empty)
+        banner          = view.findViewById(R.id.home_banner)
+        banner.onOpen   = { series -> openBannerSeries(series) }
 
         // El scroll ancla arriba la fila que reciba el foco, y para eso necesita saber cuáles son:
         // las locales cuelgan del contenido y las de descubrimiento de otro contenedor, así que no
         // hay una regla estructural que valga para las dos (ver HomeRowsScrollView).
-        listOf(continueSection, viendoSection, porverSection).forEach { scroll.registerRow(it) }
+        listOf(banner, continueSection, viendoSection, porverSection).forEach { scroll.registerRow(it) }
 
         view.findViewById<View>(R.id.btn_home_explore).setOnClickListener {
             // Lo único que puede hacer un usuario sin nada visto: llevarlo al catálogo.
@@ -140,6 +149,12 @@ class HomeFragment : Fragment() {
                     rows.forEach { (kind, row) -> bindDiscoveryRow(kind, row) }
                     updateEmpty()
                 }
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                bannerVm.slides.collectLatest { slides -> bindBanner(slides) }
             }
         }
 
@@ -249,6 +264,20 @@ class HomeFragment : Fragment() {
         }
     }
 
+    /**
+     * Con menos de [Recommendations.MIN_SLIDES] el banner se esconde entero: mientras calcula, si
+     * falla, o si el perfil ha ido añadiendo a sus listas las que se le recomendaban.
+     */
+    private fun bindBanner(slides: List<Series>) {
+        val show = slides.size >= Recommendations.MIN_SLIDES
+        banner.setSlides(if (show) slides else emptyList())
+        val rescued = rescuingFocus(view, { bestFocusTarget(homeIsEmpty()) }) {
+            banner.visibility = if (show) View.VISIBLE else View.GONE
+        }
+        updateEmpty()
+        if (!rescued) { focusPlaced = false; watchForFocusTarget() }
+    }
+
     /** Pulso de alpha idéntico al del catálogo, para que cargar se vea igual en toda la app. */
     private fun setSkeleton(views: DiscoveryRow, loading: Boolean) {
         views.skeleton.visibility = if (loading) View.VISIBLE else View.GONE
@@ -317,7 +346,7 @@ class HomeFragment : Fragment() {
      *  vacío: el estado vacío es accionable y aparecer y desaparecer sería peor que esperar. */
     private fun homeIsEmpty(): Boolean {
         val discoveryEmpty = homeVm.rows.value.values.all { it.items.isEmpty() && !it.loading }
-        return continueEmpty && viendoEmpty && porverEmpty && discoveryEmpty
+        return continueEmpty && viendoEmpty && porverEmpty && discoveryEmpty && !banner.isVisible
     }
 
     /**
@@ -352,8 +381,10 @@ class HomeFragment : Fragment() {
      */
     private fun bestFocusTarget(empty: Boolean): View? {
         if (empty) return view?.findViewById<View>(R.id.btn_home_explore)?.takeIf { it.isShown }
-        val locals = listOf(continueRecycler, viendoRecycler, porverRecycler)
-        return locals.firstOrNull { it.canHostFocus() }
+        // Reanudar primero; si no hay nada que reanudar, el banner, y luego las listas.
+        if (continueRecycler.canHostFocus()) return continueRecycler
+        if (banner.isShown && banner.hasSlides) return banner
+        return listOf(viendoRecycler, porverRecycler).firstOrNull { it.canHostFocus() }
             ?: discoveryRows.values.firstOrNull { it.recycler.canHostFocus() }?.recycler
             // Último recurso: un "Reintentar" visible. Cuando las filas de descubrimiento fallan es
             // lo ÚNICO focusable de Inicio, y sin esto el rescate devolvía null y dejaba el foco en la
@@ -464,6 +495,13 @@ class HomeFragment : Fragment() {
         focusPlaced = true
         forceFocusPlacement = false
         return true
+    }
+
+    private fun openBannerSeries(series: Series) {
+        startActivity(Intent(requireContext(), SeriesActivity::class.java).apply {
+            putExtra("slug", series.slug)
+            putExtra("title", series.title)
+        })
     }
 
     private fun openSeries(fav: FavoriteSeries) {

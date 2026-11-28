@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Oscurece el lado izquierdo del backdrop para que el texto se lea sobre cualquier imagen. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="0"
+        android:startColor="#F2121212"
+        android:centerColor="#99121212"
+        android:endColor="#00121212" />
+</shape>

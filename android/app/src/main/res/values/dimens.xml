@@ -27,6 +27,9 @@
     <!-- Ancho de las tarjetas de las filas horizontales de Inicio. Lo comparten item_home_poster
          y el skeleton de view_home_row: si divergen, los huecos no caen donde caen las tarjetas. -->
     <dimen name="home_card_width">130dp</dimen>
+    <!-- Alto del banner de recomendadas de Inicio. Los backdrops son ~4,75:1 (1900×400): a lo ancho
+         de la pantalla y con este alto el recorte de centerCrop se queda en los laterales. -->
+    <dimen name="home_banner_height">230dp</dimen>
 
     <!-- Tarjetas de "Series relacionadas" (ficha de serie). ⚠️ Las dos van juntas: el arte es 2:3,
          así que la altura del póster es el ancho × 1,5. Antes la tarjeta medía 110dp de ancho y el
