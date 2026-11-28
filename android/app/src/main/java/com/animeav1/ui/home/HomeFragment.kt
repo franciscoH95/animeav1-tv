@@ -9,7 +9,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewTreeObserver
 import android.widget.TextView
-import androidx.annotation.OptIn
 import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -17,7 +16,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.media3.common.util.UnstableApi
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.animeav1.R
@@ -36,7 +34,7 @@ import com.animeav1.ui.RowLayoutManager
 import com.animeav1.ui.SectionScrollView
 import com.animeav1.ui.rescuingFocus
 import com.animeav1.ui.browse.SkeletonAdapter
-import com.animeav1.ui.player.PlayerActivity
+import com.animeav1.ui.player.continueIntent
 import com.animeav1.ui.series.SeriesActivity
 import com.animeav1.viewmodel.LocalViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -621,29 +619,9 @@ class HomeFragment : Fragment() {
         })
     }
 
-    /** Resume the in-progress episode directly (the player reads episode_progress for the position). */
-    // PlayerActivity is @UnstableApi (it uses unstable media3 APIs); opt in at the call site so
-    // the marker stops here instead of propagating out of the player package.
-    @OptIn(UnstableApi::class)
+    /** Reanuda el episodio directamente (el reproductor lee el punto de `episode_progress`). */
     private fun playContinue(item: ContinueItem) {
-        startActivity(Intent(requireContext(), PlayerActivity::class.java).apply {
-            putExtra("slug",          item.slug)
-            putExtra("number",        item.episodeNumber)
-            putExtra("title",         item.title)
-            putExtra("coverUrl",      item.coverUrl)
-            putExtra("backdropUrl",   item.coverUrl)
-            putExtra("isWatched",     false)
-            putExtra("totalEpisodes", item.totalEpisodes)
-            putExtra("minEpisode",    1)
-            // For an airing series the cached totalEpisodes lags behind the episode actually
-            // being resumed (e.g. total=10, watching 12): never send a max below the current one.
-            putExtra("maxEpisode",    maxOf(item.totalEpisodes, item.episodeNumber))
-            putExtra("seriesStatus",  item.status)
-            putExtra("startDate",     item.year)
-            putExtra("category",      item.category)
-            // Tapping this row already IS the resume choice — skip the "¿Continuar viendo?" prompt.
-            putExtra("autoResume",    true)
-        })
+        startActivity(continueIntent(requireContext(), item))
     }
 
     private class RowSpacing(private val dp: Int) : RecyclerView.ItemDecoration() {

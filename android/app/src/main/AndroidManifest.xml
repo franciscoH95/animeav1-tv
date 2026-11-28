@@ -52,6 +52,15 @@
             </intent-filter>
         </activity>
 
+        <!-- La abre una tarjeta de "Seguir viendo" del launcher (otra app), así que va exportada.
+             No se fía del intent: ver WatchNextActivity. -->
+        <activity
+            android:name=".ui.WatchNextActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
         <activity
             android:name=".ui.MainActivity"
             android:exported="false"

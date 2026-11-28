@@ -91,6 +91,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.recyclerview:recyclerview:1.3.2")
+    // Fila "Seguir viendo" del launcher de Android TV (Watch Next). Ver data/WatchNextPublisher.
+    implementation("androidx.tvprovider:tvprovider:1.0.0")
     implementation("io.coil-kt:coil:2.6.0")
     // Room
     implementation("androidx.room:room-runtime:2.6.1")

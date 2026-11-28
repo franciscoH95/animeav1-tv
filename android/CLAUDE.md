@@ -89,7 +89,7 @@ ui/
   update/               UpdateActivity ("Hay una versión nueva" → descarga → instala)
 AnimeApp.kt             Application; AnimeRepository.init(); appScope (ver más abajo)
 
-app/src/test/            tests JVM puros (JUnit4), 208 en total. Fixtures REALES capturados del
+app/src/test/            tests JVM puros (JUnit4), 226 en total. Fixtures REALES capturados del
                          sitio en test/resources/: catalogo__data.json, mp4upload-embed.html,
                          episodio__data.json (dandadan ep.1 — el único con SUB *y* DUB; captura
                          del 2026-09-24, ya con Voe y Byse) y las dos páginas de Voe
@@ -1260,6 +1260,31 @@ paleta de la app (A en degradado `#D6CCFF`→`#7B6CF6`, play blanco, fondo `#3A2
   duplicada en el script y en `ic_launcher_foreground.xml`: si cambia, en los dos.
 - Al probar en el emulador, el launcher de TV **cachea el banner**: tras `adb install` sigue
   enseñando el viejo hasta `adb shell am force-stop com.google.android.tvlauncher`.
+
+## "Seguir viendo" en el launcher de Android TV (Watch Next)
+
+*Continuar viendo* se publica en la fila **Play Next / Seguir viendo** de la pantalla de inicio de la
+tele, como Netflix: se reanuda sin abrir la app (verificado en el emulador: tarjeta con el fotograma y
+la barra de progreso, y CENTRO abre el reproductor en el episodio con la app cerrada).
+
+- `data/WatchNextPlan` (mitad PURA, con tests) decide qué insertar, actualizar y borrar; la clave de
+  cada fila es `perfil/serie`. Como mucho `MAX` (10). ⚠️ Una fila que el **usuario quitó** del
+  launcher (`browsable = 0`) no se vuelve a poner mientras la serie siga en la lista: lo contrario
+  sería ignorar lo que acaba de pedir. Al cambiar de perfil se borran las del perfil anterior.
+- `data/WatchNextPublisher` habla con el proveedor (`androidx.tvprovider`). Solo API 26+, sin
+  permisos (una app escribe sus propias filas) y todo en `runCatching` con log `WatchNext`: la fila
+  es un extra, nunca un motivo para que algo falle. ⚠️ `adb shell content query` sobre
+  `watch_next_program` dice "No result found" aunque haya filas: el proveedor solo enseña a cada app
+  las suyas. Para comprobarlo, el log o la pantalla de inicio.
+- Lo arranca `AnimeApp.startWatchNextSync`, en su propio scope de IO (no en `appScope`, que es de un
+  hilo y serializa el progreso). ⚠️ El progreso se guarda cada 5 s: solo se publica cuando cambia lo
+  que el launcher enseña (serie, episodio, minuto) y con `debounce` de 3 s.
+- ⚠️ **`ui/WatchNextActivity` es la única actividad EXPORTADA aparte de la de entrada** (el launcher
+  es otra app). No se fía del intent: solo lleva `animeav1://watchnext/<perfil>/<serie>`, y lo que se
+  reproduce sale de la BASE DE DATOS —el *Continuar viendo* de ese perfil—. Con una URI inventada,
+  un perfil o una serie que no están, abre la app normal (verificado con cuatro URIs falsas).
+- El intent del reproductor para reanudar es UNO (`ui/player/ContinueIntent.continueIntent`): lo usan
+  la fila de Inicio y esta actividad.
 
 ## Presentación de arranque (`ui/IntroActivity`)
 
