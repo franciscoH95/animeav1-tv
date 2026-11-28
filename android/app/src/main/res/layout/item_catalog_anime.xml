@@ -9,13 +9,34 @@
     android:background="@drawable/card_focus_bg"
     android:padding="4dp">
 
-    <ImageView
-        android:id="@+id/anime_cover"
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/poster_card_height"
-        android:scaleType="centerCrop"
-        android:adjustViewBounds="false"
-        android:contentDescription="@null" />
+        android:layout_height="@dimen/poster_card_height">
+
+        <ImageView
+            android:id="@+id/anime_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="centerCrop"
+            android:adjustViewBounds="false"
+            android:contentDescription="@null" />
+
+        <!-- Tipo, SOLO si no es "TV Anime" (MediaType.badgeFor): casi todo el catálogo lo es, así
+             que una línea de tipo en cada tarjeta era ruido. Película / OVA / Especial sí se marcan. -->
+        <TextView
+            android:id="@+id/anime_type"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:layout_margin="6dp"
+            android:background="@drawable/new_badge_bg"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </FrameLayout>
 
     <TextView
         android:id="@+id/anime_title"
@@ -29,19 +50,5 @@
         android:paddingTop="4dp"
         android:paddingStart="2dp"
         android:paddingEnd="2dp" />
-
-    <!-- Type (TV Anime / Película / OVA …) -->
-    <TextView
-        android:id="@+id/anime_type"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textColor="@color/text_secondary"
-        android:textSize="12sp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:paddingStart="2dp"
-        android:paddingTop="1dp"
-        android:paddingBottom="2dp"
-        android:visibility="gone" />
 
 </LinearLayout>

@@ -158,8 +158,12 @@
 
     <!-- Reproductor: fallback automático de fuente -->
     <string name="video_unsupported">Este aparato no puede mostrar el vídeo de %1$s (AV1): solo se oye el audio. Prueba otra fuente.</string>
-    <string name="source_falling_back">%1$s no responde. Probando %2$s…</string>
-    <string name="source_too_slow">%1$s va muy lento ahora mismo. Probando %2$s…</string>
+    <string name="source_falling_back">Este servidor no responde. Probando otro…</string>
+    <string name="source_too_slow">Este servidor va muy lento. Probando otro…</string>
+    <!-- El nombre del servidor solo cuando lo ha elegido el usuario en el panel: si lo ha puesto
+         la app, "Byse" o "Voe" no le dicen nada a quien solo quiere ver el episodio. -->
+    <string name="player_loading_episode">Cargando episodio %1$d…</string>
+    <string name="player_loading_choice">Cargando %1$s…</string>
     <string name="source_slow_kept">%1$s va muy lento ahora mismo: si no quieres esperar, elige otra fuente.</string>
     <string name="source_all_failed">Ninguna fuente responde (la última: %1$s). Prueba otra o vuelve más tarde.</string>
     <string name="source_none_works">No se pudo reproducir el episodio. Prueba otra fuente.</string>

@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.data.MediaType
 import com.animeav1.data.model.Anime
 
 class CatalogAnimeAdapter(
@@ -51,12 +52,9 @@ class CatalogAnimeAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         val anime = getItem(position)
         holder.title.text = anime.title
-        if (anime.category.isNotBlank()) {
-            holder.type.text = anime.category
-            holder.type.visibility = View.VISIBLE
-        } else {
-            holder.type.visibility = View.GONE
-        }
+        val badge = MediaType.badgeFor(anime.category)
+        holder.type.text = badge
+        holder.type.visibility = if (badge != null) View.VISIBLE else View.GONE
         val coverUrl = anime.coverUrl
         holder.cover.load(coverUrl) {
             crossfade(true)

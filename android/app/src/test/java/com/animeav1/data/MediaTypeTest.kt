@@ -114,4 +114,20 @@ class MediaTypeTest {
     @Test fun `sin categoria del sitio tampoco se inventa nada`() {
         assertEquals("", MediaType.refine("", "Serie cualquiera"))
     }
+
+    // ── Distintivo de tipo en las tarjetas ─────────────────────────────────────
+
+    @Test fun `TV Anime no lleva distintivo porque es casi todo el catalogo`() {
+        assertEquals(null, MediaType.badgeFor(SITE))
+    }
+
+    @Test fun `sin tipo no hay distintivo`() {
+        assertEquals(null, MediaType.badgeFor(""))
+    }
+
+    @Test fun `los tipos que no son TV Anime si lo llevan`() {
+        assertEquals("Película", MediaType.badgeFor(MediaType.MOVIE))
+        assertEquals("OVA", MediaType.badgeFor("OVA"))
+        assertEquals("Especial", MediaType.badgeFor("Especial"))
+    }
 }

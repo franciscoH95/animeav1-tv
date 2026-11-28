@@ -79,6 +79,15 @@ object MediaType {
         return category
     }
 
+    /**
+     * Texto del distintivo de tipo de una tarjeta, o null si no lleva.
+     *
+     * "TV Anime" **no** lleva: es casi todo el catálogo, así que en cada tarjeta era ruido que no
+     * distinguía nada. Solo se marca lo que se sale de lo normal (Película, OVA, Especial).
+     */
+    fun badgeFor(category: String): String? =
+        category.takeIf { it.isNotBlank() && it != GENERIC }
+
     private fun saysMovie(text: String): Boolean =
         text.isNotBlank() && MOVIE_WORDS.containsMatchIn(text)
 }

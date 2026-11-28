@@ -36,6 +36,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.DefaultTimeBar
 import androidx.media3.ui.PlayerView
+import androidx.core.content.ContextCompat
 import coil.load
 import com.animeav1.AnimeApp
 import com.animeav1.R
@@ -87,6 +88,7 @@ class PlayerActivity : FragmentActivity() {
     private lateinit var btnRew: ImageButton
     private lateinit var btnPlayPause: ImageButton
     private lateinit var btnFfwd: ImageButton
+    private lateinit var ctrlFocusLabel: TextView
     private lateinit var btnNextEp: ImageButton
     private lateinit var btnServers: ImageButton
     private lateinit var btnWatched: ImageButton
@@ -310,6 +312,8 @@ class PlayerActivity : FragmentActivity() {
         btnNextEp       = findViewById(R.id.btn_next_ep)
         btnServers      = findViewById(R.id.btn_servers)
         btnWatched      = findViewById(R.id.btn_watched)
+        ctrlFocusLabel  = findViewById(R.id.ctrl_focus_label)
+        setUpFocusLabels()
 
         resumeOverlay  = findViewById(R.id.resume_overlay)
         resumeSubtitle = findViewById(R.id.resume_subtitle)
@@ -505,7 +509,7 @@ class PlayerActivity : FragmentActivity() {
             vm.stream.collectLatest { state ->
                 when (state) {
                     is StreamState.Resolving ->
-                        showLoading(loadingNote ?: "Cargando vídeo desde ${labelOf(state.embed)}…")
+                        showLoading(loadingNote ?: loadingText(state.embed))
                     is StreamState.Ready ->
                         if (!skipKnownSlowNode(state)) playStream(state.url, state.referer, state.embed)
                     is StreamState.Failed -> {
@@ -660,10 +664,18 @@ class PlayerActivity : FragmentActivity() {
         onServerSelected(
             next,
             switchInPlace = switchInPlace,
-            note = getString(note, labelOf(failed), labelOf(next))
+            note = getString(note)
         )
         return true
     }
+
+    /**
+     * Rótulo de carga. Nombra el servidor solo si lo ha pedido el usuario (panel o "Reintentar"); si no, el
+     * episodio: el nombre del proveedor ("Byse", "Voe") es un detalle técnico que no le dice nada.
+     */
+    private fun loadingText(embed: EmbedServer): String =
+        if (sources.insisted(embed)) getString(R.string.player_loading_choice, labelOf(embed))
+        else getString(R.string.player_loading_episode, number)
 
     // ── ExoPlayer ─────────────────────────────────────────────────────────────
 
@@ -916,7 +928,7 @@ class PlayerActivity : FragmentActivity() {
         val pick = sources.pickToDeferTo(failed) ?: return false
         failed?.let { noteSourceFailed(it, failedUrl) }
         pendingServerSwitch = true
-        showLoading(loadingNote ?: "Cargando vídeo desde ${labelOf(pick)}…")
+        showLoading(loadingNote ?: getString(R.string.player_loading_choice, labelOf(pick)))
         return true
     }
 
@@ -1138,6 +1150,43 @@ class PlayerActivity : FragmentActivity() {
         val playing = p != null && p.playWhenReady && p.playbackState != Player.STATE_ENDED
         btnPlayPause.setImageResource(if (playing) R.drawable.ic_pause else R.drawable.ic_play_arrow)
         btnPlayPause.contentDescription = if (playing) "Pausar" else "Reproducir"
+        if (btnPlayPause.isFocused) showFocusLabel(btnPlayPause)
+    }
+
+    /**
+     * Cada botón de la fila enseña su nombre debajo mientras tiene el foco: son solo iconos, y el
+     * de servidores o el ✓ no se entienden sin texto. La barra de progreso, al enfocarse, cambia el
+     * color de su punto: antes no había forma de saber que el foco estaba ahí.
+     */
+    private fun setUpFocusLabels() {
+        listOf(btnPrevEp, btnRew, btnPlayPause, btnFfwd, btnNextEp, btnServers, btnWatched).forEach { btn ->
+            btn.setOnFocusChangeListener { v, focused ->
+                if (focused) showFocusLabel(v) else if (!anyButtonFocused()) hideFocusLabel()
+            }
+        }
+        ctrlTimebar.setOnFocusChangeListener { _, focused ->
+            ctrlTimebar.setScrubberColor(
+                ContextCompat.getColor(this, if (focused) R.color.accent else R.color.text_primary)
+            )
+        }
+    }
+
+    private fun anyButtonFocused(): Boolean =
+        listOf(btnPrevEp, btnRew, btnPlayPause, btnFfwd, btnNextEp, btnServers, btnWatched).any { it.isFocused }
+
+    private fun showFocusLabel(button: View) {
+        ctrlFocusLabel.text = button.contentDescription
+        // Se mide después de poner el texto: la etiqueta se centra con SU ancho nuevo. La fila de
+        // botones y el contenedor de la etiqueta tienen el mismo origen horizontal.
+        ctrlFocusLabel.post {
+            val center = button.left + button.width / 2f
+            ctrlFocusLabel.translationX = center - ctrlFocusLabel.width / 2f
+            ctrlFocusLabel.visibility = View.VISIBLE
+        }
+    }
+
+    private fun hideFocusLabel() {
+        ctrlFocusLabel.visibility = View.INVISIBLE
     }
 
     /** Keep the screen awake only while actually playing (TVs sleep on input-idle otherwise). */
@@ -1167,6 +1216,7 @@ class PlayerActivity : FragmentActivity() {
     private fun hideControls() {
         controlsOverlay.visibility = View.GONE
         epInfoBlock.visibility = View.VISIBLE
+        hideFocusLabel()
         controlsUpdateJob?.cancel(); controlsUpdateJob = null
         controlsHideJob?.cancel(); controlsHideJob = null
     }
@@ -1795,7 +1845,8 @@ class PlayerActivity : FragmentActivity() {
 
     companion object {
         private const val PROGRESS_SAVE_INTERVAL_MS = 5_000L
-        private const val CONTROLS_TIMEOUT_MS = 5_000L
+        /** 3 s y no 5: mientras se ven, los controles tapan los subtítulos (incrustados en el vídeo). */
+        private const val CONTROLS_TIMEOUT_MS = 3_000L
         private const val CONTROLS_UPDATE_MS = 500L
         private const val END_MONITOR_INTERVAL_MS = 1_000L
         private const val STALL_CHECK_INTERVAL_MS = 1_000L

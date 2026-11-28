@@ -89,7 +89,7 @@ ui/
   update/               UpdateActivity ("Hay una versión nueva" → descarga → instala)
 AnimeApp.kt             Application; AnimeRepository.init(); appScope (ver más abajo)
 
-app/src/test/            tests JVM puros (JUnit4), 198 en total. Fixtures REALES capturados del
+app/src/test/            tests JVM puros (JUnit4), 201 en total. Fixtures REALES capturados del
                          sitio en test/resources/: catalogo__data.json, mp4upload-embed.html,
                          episodio__data.json (dandadan ep.1 — el único con SUB *y* DUB; captura
                          del 2026-09-24, ya con Voe y Byse) y las dos páginas de Voe
@@ -446,7 +446,7 @@ lleva el `EmbedServer` entero. Si añades comparaciones por nombre, vuelves a me
   **IZQ/DER = seek ±10s** (`seekFromTimebar` refleja la posición al instante), CENTRO = play/pausa,
   ABAJO baja a la fila de botones; los botones tienen `nextFocusUp=@id/ctrl_timebar` para volver al scrubber.
   Con los controles **ocultos**, IZQ/DER también hacen seek (y muestran controles), **ARRIBA abre el panel
-  de servidores** directamente; cualquier otra tecla solo muestra. Auto-oculta a los 5s; la barra se
+  de servidores** directamente; cualquier otra tecla solo muestra. Auto-oculta a los **3 s** (eran 5: tapan los subtítulos, que van incrustados); la barra se
   refresca además por un loop de 500ms. Las teclas **multimedia físicas** (`KEYCODE_MEDIA_*`) se manejan
   en una rama común ANTES de bifurcar por estado, así funcionan también con controles visibles y modales.
   Mientras los controles están visibles, el rótulo "EP N" del loading overlay se pone INVISIBLE
@@ -660,7 +660,21 @@ lleva el `EmbedServer` entero. Si añades comparaciones por nombre, vuelves a me
   Activity pausada creaba un player que onStop no libera en esas versiones.
 - **STATE_ENDED:** `togglePlay` hace `seekTo(0)+play` si el estado es ENDED, y el icono play/pausa
   considera ENDED como "no reproduciendo" (antes quedaba un callejón sin salida al acabar el contenido).
-- **Un solo loader:** `show_buffering="never"` (el spinner de media3 traspasaba el scrim y se veían dos);
+- **Rótulo de carga sin jerga:** "Cargando episodio N…" (`loadingText`). El nombre del servidor
+  ("Cargando Voe (Doblado)…") solo sale si lo ha pedido el usuario (`SourceSelector.insisted`: panel
+  o "Reintentar"); los avisos de fallback dicen "Este servidor no responde / va muy lento. Probando
+  otro…" sin nombrar proveedores: "Byse" o "Voe" no le dicen nada a quien solo quiere ver el episodio.
+- **Nombre del botón enfocado** (`ctrl_focus_label`, `showFocusLabel`): los botones de la fila son
+  solo iconos, y el de servidores o el ✓ no se entendían. El rótulo se centra bajo el botón y su
+  hueco se reserva siempre (INVISIBLE) para que la fila no salte. Con el foco en la barra de
+  progreso, su punto pasa al color de acento: antes no había forma de saber que el foco estaba ahí.
+- ⚠️ **Los subtítulos van INCRUSTADOS en el vídeo** (hardsub) en los servidores del sitio: el panel
+  de servidores y el degradado de los controles los tapan como al resto de la imagen (comprobado en
+  el emulador con Byse). Por eso subir el `SubtitleView` mientras hay controles NO sirve de nada aquí
+  (se probó y se quitó); los controles tapan la franja inferior del fotograma y no hay forma de
+  apartar de ahí un texto que es parte de la imagen. Lo que se hizo: el bloque inferior es más
+  compacto (botones de 46/58 dp, menos relleno), su degradado más suave (65 %) y se oculta a los 3 s.
+- **Un solo loader:** `show_buffering="never" (el spinner de media3 traspasaba el scrim y se veían dos);
   `loading_overlay` (carga inicial) y `buffering_spinner` (re-buffering) nunca coexisten.
 - **⚠️ El reproductor NO toca los DAOs.** Todo el estado local pasa por `LocalRepository` (`private val
   local by lazy { LocalRepository(AppDatabase.get(applicationContext)) }`). Antes reimplementaba aquí la
@@ -1644,6 +1658,8 @@ del diálogo que acaba de morir. Al abrir la ficha se muestra el bloque que cont
 **primer episodio no visto**, no el primero. Cada tile lleva una barra de progreso
 (`episode_progress` de ese perfil, vía `LocalRepository.progressForSeries`) y el siguiente a ver va
 marcado.
+⚠️ **El aro de foco del tile va de FOREGROUND** (`tile_focus_ring`): en `card_background` (el fondo)
+el fotograma lo tapaba entero y el tile enfocado solo se distinguía por la escala.
 ⚠️ **Cada tile enseña el fotograma de SU episodio**, y esa imagen no la publica la API: se arma por
 convención con el id de la serie y el **número** del episodio (`AnimeImages.episodeThumb`), igual que
 las portadas. Va por número y **no por el id del episodio**, que es el error fácil porque el resto
@@ -1768,7 +1784,9 @@ rejilla: al quitarlo, los tiles a medio scroll se dibujaban **sobre la cabecera 
 `clipChildren="false"` en el propio RecyclerView de relacionadas no bastara: la columna lo volvía a
 recortar por el borde del RecyclerView.
 
-- **Catálogo** (`item_catalog_anime`): título + **tipo**.
+- **Catálogo y Búsqueda** (`item_catalog_anime`): título, y el **tipo como distintivo sobre el
+  póster SOLO si no es "TV Anime"** (`MediaType.badgeFor`). Casi todo el catálogo es "TV Anime", así
+  que una línea de tipo en cada tarjeta era ruido; Película / OVA / Especial sí se marcan.
 - **Mi Lista** (`item_mylist_card`): título + **año · estado · tipo** + badge "▶ vistos/total" en la portada.
 - **Horario** (`item_schedule_card`): título + **tipo** + fecha + badge "▶ Ep N" (último episodio) en la portada.
 
@@ -1902,6 +1920,14 @@ acababa de actualizar se quedaba sin saber qué había cambiado.
   Observado una vez en emulador; reproducirlo de nuevo en un episodio limpio funcionó a la primera.
   El arreglo sería no cachear los servidores con token de un solo uso (o cachear con un TTL mucho más
   corto que el del resto).
+- **Foco perdido al cambiar de perfil AL ARRANCAR** (ya pasaba antes del banner: reproducido igual
+  sobre `556cbef`, la 1.5.13). Si el último perfil usado está vacío y en el selector se elige otro
+  con *Continuar viendo*, Inicio enseña esa fila pero el foco se queda en la primera tarjeta de *En
+  emisión*, fuera de la pantalla: no se ve ningún aro hasta pulsar una tecla. `rearmInitialFocus`
+  no lo resuelve en ese camino. Sin arreglar.
+- **El selector de perfiles enseña solo "Añadir perfil" mientras carga**, con el foco puesto: un
+  CENTRO rápido al arrancar abre "Nuevo perfil" en vez de entrar con el perfil activo (visto dos
+  veces en el emulador). Sin arreglar.
 - **Estado en config-change (rotación):** los fragments no guardan `selectedDay`/scroll en
   `onSaveInstanceState`. Irrelevante en TV (no rota), pero presente.
 - **Sin logging de red** (ningún `HttpLoggingInterceptor`). Los ViewModels propagan errores con
