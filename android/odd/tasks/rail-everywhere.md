@@ -10,10 +10,10 @@ Branch: main (uncommitted; commits only when the user asks). Delivery: ask-on-ri
 
 ## Tasks
 
-- T1 [S2,S3] Extract the rail layout + behaviour into a reusable `NavRail` (layout `view_nav_rail`), MainActivity uses it with no behaviour change. Route: inline. Status: done (uncommitted).
-- T2 [S1,S4] SeriesActivity shows the rail; sections jump back to MainActivity. Route: inline. Status: done (uncommitted).
-- T3 [S1,S4] SearchActivity and ProfileSettingsActivity show the rail. Route: inline. Status: done (uncommitted).
-- T4 [S1-S4] Docs (navigation.md) + emulator verification of focus paths. Route: inline. Status: done (uncommitted).
+- T1 [S2,S3] Extract the rail layout + behaviour into a reusable `NavRail` (layout `view_nav_rail`), MainActivity uses it with no behaviour change. Route: inline. Status: done.
+- T2 [S1,S4] SeriesActivity shows the rail; sections jump back to MainActivity. Route: inline. Status: done.
+- T3 [S1,S4] SearchActivity and ProfileSettingsActivity show the rail. Route: inline. Status: done.
+- T4 [S1-S4] Docs (navigation.md) + emulator verification of focus paths. Route: inline. Status: done.
 
 ## Log
 
@@ -22,3 +22,4 @@ Branch: main (uncommitted; commits only when the user asks). Delivery: ask-on-ri
 - L3 T1 done: `view_nav_rail.xml` + `ui/NavRail.kt`; MainActivity delegates. Emulator: LEFT from banner opens rail with labels/profile, DOWN to Catálogo, RIGHT enters, BACK chip→rail→exit dialog→rail (same as before). A first emulator run used a STALE APK (build had failed on a removed import) — re-run after a green build.
 - L4 T2/T3 done. Found on the emulator: with the rail OPEN, DOWN from Buscar jumped to the search results (geometry + the gap before Inicio) — fixed for every screen by chaining UP/DOWN in NavRail. LEFT from content landed on whatever rail item was level with it (Ajustes from the episodes) — fixed with `entryItem` (ficha→Inicio, búsqueda→Buscar, ajustes→Ajustes; MainActivity unchanged).
 - L5 Verified: Main rail DOWN/UP full chain both ways and ends; Main LEFT from a card → nav_home; ficha LEFT from Reproducir and from an episode → nav_home; búsqueda LEFT from results → nav_search; Catálogo from the ficha rail → MainActivity reused (no profile picker) on Catálogo; Inicio from Ajustes → MainActivity, banner focused; avatar in Ajustes → focus back to Perfiles (no new screen). JVM tests + lint + assemble green.
+- L6 Committed d7b2a42 (NavRail refactor), 2d15bce (rail in 3 screens); Gentle AI review (reliability+readability) approved + acknowledged. Advisories fixed in e34066a: rail no longer auto-opens while the ficha loads (keyTicks guard), nav_scrim moved into the shared <merge> layout, section range from tabTags. Released v1.5.26 (versionCode 36).
