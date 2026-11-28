@@ -89,7 +89,7 @@ ui/
   update/               UpdateActivity ("Hay una versión nueva" → descarga → instala)
 AnimeApp.kt             Application; AnimeRepository.init(); appScope (ver más abajo)
 
-app/src/test/            tests JVM puros (JUnit4), 201 en total. Fixtures REALES capturados del
+app/src/test/            tests JVM puros (JUnit4), 203 en total. Fixtures REALES capturados del
                          sitio en test/resources/: catalogo__data.json, mp4upload-embed.html,
                          episodio__data.json (dandadan ep.1 — el único con SUB *y* DUB; captura
                          del 2026-09-24, ya con Voe y Byse) y las dos páginas de Voe
@@ -833,7 +833,9 @@ El catálogo no guarda nada (es solo lectura).
 episodios sin terminar; el reproductor borra al ~97%) con `favorite_series`, agrupa por slug y toma el más
 reciente (`MAX(updatedAt)`). **Badge "NUEVO" (Mi Lista):** `LocalViewModel.refreshAiringTotals` refresca en
 segundo plano el conteo de las series en emisión (status==2) al abrir Mi Lista (una vez por sesión, `getSeries`
-cacheado); el badge sale si `status==2 && 1 ≤ vistos < total`.
+cacheado); el badge sale si `status==2 && 1 ≤ vistos < total`. ⚠️ Ese refresco actualiza también el
+**estado** (con `updateMeta`, como la ficha), no solo el conteo: una serie que terminó de emitirse
+seguía diciendo "En emisión" —con NUEVO— hasta que alguien abría su ficha.
 
 ---
 
@@ -1313,7 +1315,8 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
   cambian de diapositiva, CENTRO abre la ficha, y avanza solo cada 8 s salvo con el foco puesto.
   - **De dónde salen:** se intercalan de una en una las *Series relacionadas* de hasta 3 series de
     Viendo/Favoritos (intercaladas a su vez entre sí, para que una franquicia larga no se coma la
-    cuota), *En emisión* y *Mejor valorados*. Fuera lo que el perfil ya tiene (`getFavorites`, que
+    cuota; **sin las precuelas**, `Recommendations.relatedSlugs`: quien ve la 2.ª temporada ya ha
+    visto o se ha saltado la 1.ª, y se la ofrecía como descubrimiento), *En emisión* y *Mejor valorados*. Fuera lo que el perfil ya tiene (`getFavorites`, que
     incluye las filas `none` de *Continuar viendo*): recomendar es descubrir. También EN VIVO: añadir
     una serie del banner a una lista la quita de él.
   - ⚠️ **Solo entran las que tienen backdrop nítido** (`AnimeImages.isSharpBanner`), y eso cuesta
@@ -1675,6 +1678,11 @@ del diálogo que acaba de morir. Al abrir la ficha se muestra el bloque que cont
 **primer episodio no visto**, no el primero. Cada tile lleva una barra de progreso
 (`episode_progress` de ese perfil, vía `LocalRepository.progressForSeries`) y el siguiente a ver va
 marcado.
+**Visto y siguiente, que se lean de un vistazo:** lo visto atenúa su MINIATURA al 0,4 (no el tile
+entero) y lleva un ✓ grande sobre un círculo oscuro; el siguiente a ver lleva el rótulo
+"SIGUIENTE". ⚠️ La miniatura vuelve a 1 **con el foco** (`dimIfWatched`): atenuando el tile entero y
+siempre, no podía bajar de 0,8 —casi imperceptible— porque el episodio enfocado era el que menos se
+veía si además estaba visto.
 ⚠️ **El aro de foco del tile va de FOREGROUND** (`tile_focus_ring`): en `card_background` (el fondo)
 el fotograma lo tapaba entero y el tile enfocado solo se distinguía por la escala.
 ⚠️ **Cada tile enseña el fotograma de SU episodio**, y esa imagen no la publica la API: se arma por

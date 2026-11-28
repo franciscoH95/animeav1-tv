@@ -162,6 +162,7 @@
     <string name="source_too_slow">Este servidor va muy lento. Probando otro…</string>
     <!-- El nombre del servidor solo cuando lo ha elegido el usuario en el panel: si lo ha puesto
          la app, "Byse" o "Voe" no le dicen nada a quien solo quiere ver el episodio. -->
+    <string name="episode_next_label">SIGUIENTE</string>
     <string name="player_loading_episode">Cargando episodio %1$d…</string>
     <string name="player_loading_choice">Cargando %1$s…</string>
     <string name="source_slow_kept">%1$s va muy lento ahora mismo: si no quieres esperar, elige otra fuente.</string>

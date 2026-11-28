@@ -81,7 +81,7 @@ class BannerViewModel(app: Application) : AndroidViewModel(app) {
             .map { it.slug }.distinct().take(MAX_SEEDS)
 
         val related = seeds.map { slug ->
-            async { slugsOrEmpty { AnimeRepository.getSeries(slug).relations.map { it.slug } } }
+            async { slugsOrEmpty { Recommendations.relatedSlugs(AnimeRepository.getSeries(slug).relations) } }
         }
         val airing = async { catalogSlugs(CatalogFilter(status = "emision")) }
         val top = async { catalogSlugs(CatalogFilter(order = "score")) }

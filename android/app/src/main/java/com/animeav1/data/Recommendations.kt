@@ -1,5 +1,7 @@
 package com.animeav1.data
 
+import com.animeav1.data.model.Relation
+
 /**
  * Mitad PURA del banner de recomendadas de Inicio: cómo se mezclan las fuentes.
  *
@@ -21,6 +23,17 @@ object Recommendations {
      * [MAX_SLIDES], pero con tope: sin él una sesión sin backdrops pediría el catálogo entero.
      */
     const val MAX_CANDIDATES = 16
+
+    /** `Relation.type` de una precuela. */
+    private const val PREQUEL = 1
+
+    /**
+     * Las relacionadas de una serie que vale la pena recomendar: todas **menos las precuelas**.
+     * Quien está viendo la 2.ª temporada ya ha visto la 1.ª, o ha decidido saltársela; el banner
+     * se la ofrecía igualmente como si fuera un descubrimiento.
+     */
+    fun relatedSlugs(relations: List<Relation>): List<String> =
+        relations.filter { it.type != PREQUEL }.map { it.slug }
 
     /**
      * Intercala [sources] de una en una, sin repetir ninguna serie, sin las de [excluded] (lo que el

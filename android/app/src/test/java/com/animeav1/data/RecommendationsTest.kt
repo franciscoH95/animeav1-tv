@@ -1,5 +1,6 @@
 package com.animeav1.data
 
+import com.animeav1.data.model.Relation
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -57,5 +58,22 @@ class RecommendationsTest {
             emptyList<String>(),
             Recommendations.interleave(listOf(emptyList(), emptyList()), emptySet(), 8)
         )
+    }
+
+    private fun rel(type: Int, slug: String) = Relation(type, 0, slug, slug, "")
+
+    @Test
+    fun `las precuelas no se recomiendan`() {
+        // Quien ve la 2.ª temporada ya ha visto (o ha decidido saltarse) la 1.ª.
+        val out = Recommendations.relatedSlugs(listOf(rel(1, "temporada-1"), rel(2, "temporada-3")))
+        assertEquals(listOf("temporada-3"), out)
+    }
+
+    @Test
+    fun `secuelas, alternativas, spin-offs y relacionadas si se recomiendan`() {
+        val out = Recommendations.relatedSlugs(
+            listOf(rel(2, "secuela"), rel(3, "alternativa"), rel(4, "spinoff"), rel(10, "otra"))
+        )
+        assertEquals(listOf("secuela", "alternativa", "spinoff", "otra"), out)
     }
 }

@@ -54,22 +54,21 @@
         android:shadowDy="1"
         android:shadowRadius="4" />
 
-    <!-- Watched checkmark overlay -->
+    <!-- Visto: ✓ grande sobre un círculo oscuro, para leerse sobre cualquier fotograma. Junto con
+         la miniatura atenuada (EpisodeGridAdapter.dimIfWatched) es lo que separa lo visto de lo
+         pendiente; antes era un ✓ de 12sp que casi no se veía. -->
     <TextView
         android:id="@+id/ep_watched"
-        android:layout_width="20dp"
-        android:layout_height="20dp"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
         android:layout_gravity="top|end"
-        android:layout_margin="4dp"
+        android:layout_margin="6dp"
+        android:background="@drawable/watched_badge_bg"
         android:text="✓"
         android:textColor="#FF4CAF50"
-        android:textSize="12sp"
+        android:textSize="16sp"
         android:textStyle="bold"
         android:gravity="center"
-        android:shadowColor="#CC000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="4"
         android:visibility="gone" />
 
     <!-- "A medias": franja inferior con lo que llevas del episodio. Sale de episode_progress, así
@@ -82,21 +81,21 @@
         android:background="@color/accent"
         android:visibility="gone" />
 
-    <!-- "Siguiente a ver". Un punto y NO un borde de acento: el borde es el estado de foco y las
-         dos marcas juntas serían indistinguibles. -->
+    <!-- "Siguiente a ver": rótulo y no un borde de acento, porque el borde es el estado de foco y
+         las dos marcas juntas serían indistinguibles. Antes era un punto de 10sp que no se veía. -->
     <TextView
         android:id="@+id/ep_next"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
         android:layout_margin="6dp"
-        android:text="●"
-        android:textColor="@color/accent_light"
-        android:textSize="10sp"
-        android:shadowColor="#CC000000"
-        android:shadowDx="0"
-        android:shadowDy="1"
-        android:shadowRadius="4"
+        android:background="@drawable/new_badge_bg"
+        android:paddingHorizontal="6dp"
+        android:paddingVertical="2dp"
+        android:text="@string/episode_next_label"
+        android:textColor="#FFFFFF"
+        android:textSize="11sp"
+        android:textStyle="bold"
         android:visibility="gone" />
 
 </FrameLayout>

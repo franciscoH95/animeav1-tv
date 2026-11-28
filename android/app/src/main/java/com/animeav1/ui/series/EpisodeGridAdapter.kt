@@ -83,6 +83,9 @@ class EpisodeGridAdapter(
         val progressBar: View = root.findViewById(R.id.ep_progress)
         val nextMark: TextView = root.findViewById(R.id.ep_next)
 
+        /** Visto, para saber cuánto atenuar la miniatura al ganar o perder el foco. */
+        var isWatched = false
+
         init {
             root.setOnClickListener {
                 val pos = bindingAdapterPosition
@@ -94,6 +97,7 @@ class EpisodeGridAdapter(
                 true
             }
             root.setOnFocusChangeListener { v, focused ->
+                dimIfWatched(this)
                 v.animate().scaleX(if (focused) 1.10f else 1f)
                            .scaleY(if (focused) 1.10f else 1f)
                            .translationZ(if (focused) 8f else 0f)
@@ -150,12 +154,23 @@ class EpisodeGridAdapter(
 
     private fun bindWatched(holder: VH, ep: EpisodeRef) {
         val isWatched = ep.number in watchedSet
+        holder.isWatched = isWatched
         holder.watched.visibility = if (isWatched) View.VISIBLE else View.GONE
-        // 0.8 y no 0.65: atenuar tanto lo visto hacía que el episodio ENFOCADO fuera el que menos se
-        // veía si además estaba visto, que es justo al revés de lo que hace falta con un mando.
-        holder.root.alpha = if (isWatched) 0.8f else 1f
+        dimIfWatched(holder)
         holder.nextMark.visibility = if (ep.number == nextNumber) View.VISIBLE else View.GONE
         bindProgress(holder, ep)
+    }
+
+    /**
+     * Lo visto se atenúa —solo la MINIATURA, y solo SIN foco—, así lo pendiente destaca de un vistazo.
+     *
+     * ⚠️ Antes se atenuaba el tile entero y siempre, y por eso no podía bajar de 0,8 (que casi no se
+     * notaba): más fuerte, el episodio ENFOCADO era el que menos se veía si además estaba visto. Con
+     * el foco la miniatura vuelve a 1, así que aquí se puede atenuar de verdad. El número y el ✓ no
+     * se atenúan: tienen que leerse siempre.
+     */
+    private fun dimIfWatched(holder: VH) {
+        holder.thumb.alpha = if (holder.isWatched && !holder.root.isFocused) WATCHED_THUMB_ALPHA else 1f
     }
 
     /** Barra inferior proporcional a lo visto. Se mide contra el ancho real del tile ya medido. */
@@ -209,5 +224,8 @@ class EpisodeGridAdapter(
 
     companion object {
         private val WATCHED = Any()
+
+        /** Miniatura de un episodio visto y sin foco. */
+        private const val WATCHED_THUMB_ALPHA = 0.4f
     }
 }

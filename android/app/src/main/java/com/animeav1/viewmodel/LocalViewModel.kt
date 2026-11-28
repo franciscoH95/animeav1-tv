@@ -69,8 +69,8 @@ class LocalViewModel(app: Application) : AndroidViewModel(app) {
     private val refreshedAiring = mutableSetOf<Pair<Long, String>>()
 
     /**
-     * For the airing series in a list, fetch the current episode count in the background and update
-     * `totalEpisodes`, so the "NUEVO" badge in Mi Lista reflects new releases without opening each
+     * For the airing series in a list, fetch the current episode count AND status in the background
+     * and update them (year/category too), so the "NUEVO" badge in Mi Lista reflects new releases without opening each
      * detail. Bounded: each slug is refreshed only once per session; getSeries is TTL-cached.
      */
     fun refreshAiringTotals(series: List<FavoriteSeries>) {
@@ -84,8 +84,13 @@ class LocalViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             toRefresh.forEach { fav ->
                 runCatching {
-                    val live = AnimeRepository.getSeries(fav.slug).episodes.size
-                    if (live > 0 && live != fav.totalEpisodes) repo.setTotalEpisodes(fav.slug, live)
+                    // ⚠️ El ESTADO también, no solo el conteo: una serie que terminó de emitirse
+                    // seguía diciendo "En emisión" —y con el distintivo NUEVO, que depende de
+                    // status == 2— hasta que alguien abría su ficha. Mismo `updateMeta` que la ficha.
+                    val live = AnimeRepository.getSeries(fav.slug)
+                    repo.updateMeta(
+                        fav.slug, live.startDate.take(4), live.status, live.category, live.episodes.size
+                    )
                 }.onFailure { refreshedAiring.remove(profile to fav.slug) }
             }
         }
