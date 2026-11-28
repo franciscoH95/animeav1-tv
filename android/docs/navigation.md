@@ -63,6 +63,13 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
     Se recalcula al cambiar de perfil.
   - ⚠️ **DERECHA se consume también en la última diapositiva** (si no, `FocusFinder` bajaría a una
     fila); IZQUIERDA en la primera NO, para que `MainActivity` la lleve a la barra lateral.
+- **"Ver todo"** al final de cada fila de descubrimiento (En emisión, Mejor valorados, Películas):
+  abre el Catálogo con el filtro de esa fila (`HomeViewModel.Kind.filter` →
+  `MainActivity.openCatalogWith` → `BrowseFragment.showFiltered`), con los chips marcados y el foco
+  en el primero. ⚠️ Es un ítem MÁS de `CatalogRowAdapter` (`Item.SeeAll`), no un `ConcatAdapter`: el
+  hero reconoce la fila por el tipo de su adaptador (`onFocusMoved`), y un pie fuera de la lista
+  descuadra el `itemCount` que notifica `ListAdapter`. Si el Catálogo aún no existía, el filtro
+  espera en `pendingFilter` a que se cree su vista.
 - ***Continuar viendo* en tarjetas HORIZONTALES** (`item_continue_card`, Netflix / Apple TV
   "Siguiente"): el fotograma del episodio que toca en 16:9 (`AnimeImages.episodeThumbFromCover`; si
   el CDN da 403, la portada recortada), la barra de lo visto sobre la imagen y debajo "Episodio N ·

@@ -262,7 +262,11 @@ class HomeFragment : Fragment() {
             val rowView = inflater.inflate(R.layout.view_home_row, container, false)
             rowView.findViewById<TextView>(R.id.row_title).setText(titleOf(kind))
             val recycler = rowView.findViewById<RecyclerView>(R.id.row_recycler)
-            val adapter = CatalogRowAdapter { anime -> openCatalogSeries(anime) }
+            val adapter = CatalogRowAdapter(
+                onClick  = { anime -> openCatalogSeries(anime) },
+                // "Ver todo": el Catálogo con el mismo filtro que llena esta fila.
+                onSeeAll = { (activity as? MainActivity)?.openCatalogWith(kind.filter) }
+            )
             recycler.layoutManager = RowLayoutManager(requireContext())
             recycler.adapter = adapter
             recycler.addItemDecoration(RowSpacing(10))
@@ -282,7 +286,7 @@ class HomeFragment : Fragment() {
 
     private fun bindDiscoveryRow(kind: HomeViewModel.Kind, row: HomeViewModel.Row) {
         val views = discoveryRows[kind] ?: return
-        views.adapter.submitList(row.items)
+        views.adapter.submitAnime(row.items)
         // Pulsar "Reintentar" esconde el propio botón enfocado. Se recuerda cuál era para devolverle
         // el foco cuando vuelva a estar visible: sin esto el usuario tenía que volver a bajar toda la
         // página en CADA intento, porque el rescate lo mandaba a la primera fila con contenido.
@@ -352,7 +356,8 @@ class HomeFragment : Fragment() {
                 PreviewSeed(it.slug, it.title, listOf(it.year, it.statusName).filter(String::isNotBlank)
                     .joinToString("  ·  "), "", AnimeImages.backdropFromCover(it.coverUrl))
             }
-            is CatalogRowAdapter -> a.currentList.getOrNull(pos)?.let {
+            // "Ver todo" no es una serie: animeAt da null y el hero se queda con la que tenía.
+            is CatalogRowAdapter -> a.animeAt(pos)?.let {
                 PreviewSeed(it.slug, it.title, it.category, it.synopsis,
                     it.id.toIntOrNull()?.let(AnimeImages::backdrop).orEmpty())
             }

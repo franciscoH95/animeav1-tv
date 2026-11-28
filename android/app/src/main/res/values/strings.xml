@@ -117,6 +117,7 @@
     <string name="home_row_airing">En emisión</string>
     <string name="home_row_top">Mejor valorados</string>
     <string name="home_row_movies">Películas</string>
+    <string name="home_see_all">Ver todo</string>
     <string name="home_row_failed">No se pudo cargar esta fila</string>
     <string name="home_explore">Explorar catálogo</string>
     <string name="home_empty">Aún no has empezado a ver nada.\nExplora el Catálogo para empezar.</string>

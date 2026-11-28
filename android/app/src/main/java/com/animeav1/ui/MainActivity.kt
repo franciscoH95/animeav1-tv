@@ -26,6 +26,7 @@ import com.animeav1.data.LocalRepository
 import com.animeav1.data.ProfileManager
 import com.animeav1.data.UpdateChecker
 import com.animeav1.data.local.AppDatabase
+import com.animeav1.data.model.CatalogFilter
 import com.animeav1.ui.browse.BrowseFragment
 import com.animeav1.ui.browse.SearchActivity
 import com.animeav1.ui.home.HomeFragment
@@ -375,6 +376,18 @@ class MainActivity : FragmentActivity() {
     /** CENTRO sobre una sección: la abre y entra en ella, como DERECHA. */
     private fun openSection(index: Int) {
         selectTab(index)
+        enterContent(findViewById(R.id.fragment_container))
+    }
+
+    /**
+     * "Ver todo" de una fila de Inicio: el Catálogo con el filtro de esa fila. El foco va al primer
+     * chip de filtros —la rejilla está vacía hasta que llega la página— y el foco recordado del
+     * Catálogo se tira: apuntaría a una tarjeta del listado ANTERIOR.
+     */
+    fun openCatalogWith(filter: CatalogFilter) {
+        lastFocus[1] = null
+        selectTab(1)
+        (supportFragmentManager.findFragmentByTag(tabTags[1]) as? BrowseFragment)?.showFiltered(filter)
         enterContent(findViewById(R.id.fragment_container))
     }
 

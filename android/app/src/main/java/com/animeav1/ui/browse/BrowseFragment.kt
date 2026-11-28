@@ -92,7 +92,30 @@ class BrowseFragment : Fragment() {
         setupSkeleton()
         observeViewModel()
         showSkeleton()
-        vm.loadPage(1)
+        // Llegó un filtro de fuera ("Ver todo" de Inicio) antes de que existiera la vista.
+        val pending = pendingFilter
+        pendingFilter = null
+        if (pending != null) showFiltered(pending) else vm.loadPage(1)
+    }
+
+    /** Filtro pedido antes de que la vista existiera; ver [showFiltered]. */
+    private var pendingFilter: CatalogFilter? = null
+
+    /**
+     * Enseña el catálogo con [filter] (la fila de Inicio de la que viene "Ver todo"): los chips
+     * quedan marcados con él, así que se ve qué filtro hay y se quita con "Quitar filtros". Un
+     * valor que no está entre las opciones de su chip se ignora (queda "Todos").
+     */
+    fun showFiltered(filter: CatalogFilter) {
+        if (view == null) { pendingFilter = filter; return }
+        fun pick(options: List<Pair<String, String>>, value: String) =
+            options.firstOrNull { it.first == value } ?: options.first()
+        activeCategory = pick(categoryOptions, filter.category)
+        activeGenre    = pick(genreOptions, filter.genre)
+        activeStatus   = pick(statusOptions, filter.status)
+        activeOrder    = pick(orderOptions, filter.order)
+        lastClickedChip = 0
+        applyFilters()
     }
 
     private fun setupSkeleton() {
