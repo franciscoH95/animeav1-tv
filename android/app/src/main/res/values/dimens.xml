@@ -12,6 +12,9 @@
     <!-- Barra lateral de navegación: plegada (solo iconos) y abierta (con nombres). -->
     <dimen name="nav_rail_width">72dp</dimen>
     <dimen name="nav_rail_width_open">232dp</dimen>
+    <!-- Inicio del contenido en las pantallas cuyo fondo pasa POR DEBAJO de la barra lateral (la
+         ficha): nav_rail_width + tv_safe_h. -->
+    <dimen name="rail_content_start">120dp</dimen>
     <!-- Tarjeta de siguiente episodio: ANCHO FIJO. Con wrap_content medía lo que el texto de la cuenta
          atrás, y "…en 10s" es más ancho que "…en 9s": la tarjeta cambiaba de tamaño cada segundo. -->
     <dimen name="next_card_width">280dp</dimen>

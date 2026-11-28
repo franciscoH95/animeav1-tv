@@ -200,14 +200,36 @@ tarjeta con título): si el título se cortó, pasa a una línea que se desplaza
 foco. ⚠️ Se fija la ALTURA antes de pasar a una línea, o la tarjeta encogería y la fila saltaría.
 El catálogo no trae el título en español (`aka` solo está en la ficha), por eso no se usa ese.
 
-**Barra lateral de navegación** (`nav_rail` en `activity_main`, como Netflix / Disney+ / Apple TV;
+**La barra está en TODAS las pantallas de navegación**, no solo en `MainActivity`: también en la
+ficha (`SeriesActivity`), la búsqueda (`SearchActivity`) y los ajustes (`ProfileSettingsActivity`).
+Sin ella, entrar en una ficha se sentía como cambiar de app. ⚠️ La ficha sigue siendo una Activity
+aparte (regla de abajo): la barra va a las Activities, no las Activities a `fragment_container`. Lo
+común (elementos, abrir/plegar, avatar del perfil) vive en `ui/NavRail`; cada pantalla pone:
+- **Secciones** → `NavRail.openMainSection`: vuelve a la `MainActivity` de debajo
+  (`CLEAR_TOP|SINGLE_TOP`, así conserva pestañas, filtros y scroll; `onNewIntent` abre la sección).
+  Sin una debajo (p. ej. desde Watch Next), la arranca en esa sección (`EXTRA_SECTION` en `onCreate`).
+- **Su propio elemento** va marcado (Buscar en la búsqueda, Ajustes en los ajustes; ninguna sección
+  en la ficha) y pulsarlo devuelve el foco a la pantalla en vez de apilar otra igual.
+- **Punto de entrada** (`entryItem`): IZQUIERDA desde el contenido entra SIEMPRE por el mismo
+  elemento (la ficha por Inicio, la búsqueda por Buscar, los ajustes por Ajustes). Por geometría caía
+  en el que estuviera a la misma altura —Ajustes, bajando por los episodios—. `MainActivity` no lo
+  usa: ya entra por la sección activa en su `dispatchKeyEvent`.
+- ⚠️ **ARRIBA/ABAJO dentro de la barra están encadenados a mano** (perfil → Buscar → secciones →
+  Ajustes; los extremos apuntan a sí mismos). Por geometría, con la barra ABIERTA las tarjetas del
+  contenido caen dentro de su columna, y el hueco entre Buscar e Inicio las hacía más cercanas: ABAJO
+  desde Buscar se iba a los resultados (comprobado en el emulador).
+- En la ficha el backdrop pasa por debajo de la barra (contenedor a todo el ancho) y los bloques de
+  texto se apartan con `rail_content_start`; la búsqueda y los ajustes, de fondo liso, llevan solo
+  `layout_marginStart="@dimen/nav_rail_width"`.
+
+**Barra lateral de navegación** (`view_nav_rail` + `ui/NavRail`, como Netflix / Disney+ / Apple TV;
 sustituye a la barra de pestañas de arriba, que se comía 52dp de alto en todas las pantallas).
 De arriba abajo: **perfil** (avatar + nombre; abre los ajustes del perfil), **Buscar**, las cuatro
 **secciones**, **Ajustes** y el **reloj**.
 - **Plegada** (`nav_rail_width`, 72dp) solo enseña iconos; la sección activa va en acento
   (`isSelected`, `color/nav_item_color`). Con el foco dentro se **abre** (`nav_rail_width_open`) con
   los nombres, POR ENCIMA del contenido —no lo empuja: re-maquetar las rejillas en cada pulsación
-  sería caro— y `nav_scrim` oscurece lo de debajo. La abre/pliega `setNavOpen` desde un listener de
+  sería caro— y `nav_scrim` oscurece lo de debajo. La abre/pliega `NavRail.setOpen` desde un listener de
   foco global. ⚠️ Solo tras la primera pulsación (`keyTicks > 0`): al arrancar, antes de que Inicio
   tenga nada enfocable, el sistema da el foco al primer elemento de la barra y abrirla ahí era un
   parpadeo que nadie había pedido.
@@ -216,7 +238,7 @@ De arriba abajo: **perfil** (avatar + nombre; abre los ajustes del perfil), **Bu
   `layout_marginStart="@dimen/nav_rail_width"` en su raíz (Catálogo, Horario, Mi Lista; en Inicio, el
   scroll y el estado vacío), salvo el hero de Inicio, que pasa por debajo. ⚠️ Una sección nueva
   tiene que llevar ese margen o se pintará debajo de los iconos. **Abierta** va casi opaca y solo
-  se difumina su borde (`setNavOpen` cambia el fondo): transparente, los nombres se leían encima del
+  se difumina su borde (`NavRail.setOpen` cambia el fondo): transparente, los nombres se leían encima del
   texto del hero.
 - El foco va con una píldora de acento (`nav_item_bg`). Los extremos (perfil arriba, Ajustes abajo)
   apuntan su `nextFocusUp/Down` a sí mismos: sin eso `FocusFinder` se escapaba al contenido.

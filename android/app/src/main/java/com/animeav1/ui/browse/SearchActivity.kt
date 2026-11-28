@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.animeav1.R
+import com.animeav1.ui.NavRail
 import com.animeav1.data.model.CatalogFilter
 import com.animeav1.data.model.Anime
 import com.animeav1.data.AnimeRepository
@@ -32,6 +33,8 @@ import kotlinx.coroutines.launch
 
 /** Full-screen search: big input + on-screen results grid, debounced search-as-you-type. */
 class SearchActivity : FragmentActivity() {
+
+    private lateinit var rail: NavRail
 
     private lateinit var vm: BrowseViewModel
     private lateinit var adapter: CatalogAnimeAdapter
@@ -66,6 +69,17 @@ class SearchActivity : FragmentActivity() {
         hint     = findViewById(R.id.search_hint)
         count    = findViewById(R.id.search_count)
         input    = findViewById(R.id.search_input)
+        // La barra lateral también aquí (ver NavRail). "Buscar" es esta pantalla: va marcado, y
+        // pulsarlo vuelve al campo en vez de apilar otra búsqueda.
+        rail = NavRail(
+            activity = this,
+            lifecycleOwner = this,
+            contentId = R.id.search_content,
+            entryItem = { it.search },
+            onSection = { NavRail.openMainSection(this, it) },
+            onSearch = { input.requestFocus() }
+        )
+        rail.search.isSelected = true
 
         adapter = CatalogAnimeAdapter { anime ->
             startActivity(Intent(this, SeriesActivity::class.java).apply {
@@ -256,5 +270,10 @@ class SearchActivity : FragmentActivity() {
         skeletonAnim?.cancel(); skeletonAnim = null
         skeleton.alpha = 1f
         skeleton.visibility = View.GONE
+    }
+
+    override fun onDestroy() {
+        rail.release()
+        super.onDestroy()
     }
 }

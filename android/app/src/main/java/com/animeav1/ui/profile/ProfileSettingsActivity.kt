@@ -2,6 +2,7 @@ package com.animeav1.ui.profile
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
@@ -9,6 +10,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.animeav1.BuildConfig
 import com.animeav1.R
+import com.animeav1.ui.NavRail
 import com.animeav1.data.PlaybackSettings
 import com.animeav1.data.model.AudioTrack
 import com.animeav1.data.LocalRepository
@@ -28,6 +30,8 @@ import kotlinx.coroutines.launch
  * sub-lista (y que en un mando había que cruzar para llegar a ellas).
  */
 class ProfileSettingsActivity : AppCompatActivity() {
+
+    private lateinit var rail: NavRail
 
     private val playback by lazy { PlaybackSettings(applicationContext) }
 
@@ -59,6 +63,17 @@ class ProfileSettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profile_settings)
+        // La barra lateral también aquí (ver NavRail). "Ajustes" (y el avatar) es esta pantalla: va
+        // marcado, y pulsarlo vuelve a la primera opción en vez de apilar otros ajustes.
+        rail = NavRail(
+            activity = this,
+            lifecycleOwner = this,
+            contentId = R.id.settings_content,
+            entryItem = { it.settings },
+            onSection = { NavRail.openMainSection(this, it) },
+            onSettings = { findViewById<View>(R.id.settings_profiles).requestFocus() }
+        )
+        rail.settings.isSelected = true
 
         val avatar = findViewById<TextView>(R.id.settings_avatar)
         val name   = findViewById<TextView>(R.id.settings_name)
@@ -111,5 +126,10 @@ class ProfileSettingsActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (currentFocus == null) findViewById<TextView>(R.id.settings_profiles).requestFocus()
+    }
+
+    override fun onDestroy() {
+        rail.release()
+        super.onDestroy()
     }
 }

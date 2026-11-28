@@ -1,5 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Ficha de serie. El contenido va a TODO el ancho: el backdrop pasa por debajo de la barra lateral
+     (transparente plegada), como el hero de Inicio; los bloques de texto se apartan de ella con
+     `rail_content_start`. La barra va DESPUÉS para pintarse encima. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/series_container"
     android:layout_width="match_parent"
-    android:layout_height="match_parent" />
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark">
+
+    <FrameLayout
+        android:id="@+id/series_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <View
+        android:id="@+id/nav_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/nav_scrim"
+        android:alpha="0"
+        android:visibility="gone" />
+
+    <include layout="@layout/view_nav_rail" />
+</FrameLayout>

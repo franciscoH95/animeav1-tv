@@ -72,7 +72,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:layout_marginTop="@dimen/series_poster_overlap"
-                    android:paddingStart="@dimen/tv_safe_h"
+                    android:paddingStart="@dimen/rail_content_start"
                     android:paddingEnd="@dimen/tv_safe_h">
 
                     <ImageView
@@ -271,7 +271,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:layout_marginTop="@dimen/series_section_gap"
-                android:paddingStart="@dimen/tv_safe_h"
+                android:paddingStart="@dimen/rail_content_start"
                 android:paddingEnd="@dimen/tv_safe_h">
 
                 <LinearLayout
@@ -395,7 +395,7 @@
                 android:orientation="vertical"
                 android:layout_marginTop="@dimen/series_section_gap"
                 android:clipToPadding="false"
-                android:paddingStart="@dimen/tv_safe_h"
+                android:paddingStart="@dimen/rail_content_start"
                 android:paddingEnd="@dimen/tv_safe_h"
                 android:visibility="gone">
 

@@ -4,8 +4,15 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.fragment.app.FragmentActivity
 import com.animeav1.R
+import com.animeav1.ui.NavRail
 
 class SeriesActivity : FragmentActivity() {
+
+    /**
+     * La barra lateral también aquí: sin ella, entrar en una ficha se sentía como cambiar de app.
+     * Una sección devuelve a MainActivity en esa pestaña; ninguna va marcada (la ficha no es una).
+     */
+    private lateinit var rail: NavRail
 
     /**
      * ⚠️ BACK se lo ofrece primero al fragment: si tiene abierto el panel de sinopsis completa, lo
@@ -24,6 +31,14 @@ class SeriesActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_series)
+        rail = NavRail(
+            activity = this,
+            lifecycleOwner = this,
+            contentId = R.id.series_container,
+            entryItem = { it.sections[0] },
+            onSection = { NavRail.openMainSection(this, it) }
+        )
+        rail.markSection(null)
         if (savedInstanceState == null) {
             val slug  = intent.getStringExtra("slug")  ?: return
             val title = intent.getStringExtra("title") ?: slug
@@ -31,5 +46,10 @@ class SeriesActivity : FragmentActivity() {
                 .replace(R.id.series_container, SeriesFragment.newInstance(slug, title))
                 .commit()
         }
+    }
+
+    override fun onDestroy() {
+        rail.release()
+        super.onDestroy()
     }
 }
