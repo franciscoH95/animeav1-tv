@@ -1331,10 +1331,23 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
 *Mi lista · Por ver*, y tres filas de **descubrimiento** del catálogo (*En emisión*, *Mejor valorados*,
 *Películas*). Las locales salen de Room; las de descubrimiento de `HomeViewModel`.
 
-- **Banner de recomendadas** (`ui/home/HomeBannerView` + `BannerViewModel` + `data/Recommendations`),
-  arriba del todo, encima de *Continuar viendo*. Una diapositiva cada vez: backdrop, título,
-  puntuación · estado · tipo y 2 líneas de sinopsis; puntos debajo. Es UNA parada de foco: IZQ/DER
-  cambian de diapositiva, CENTRO abre la ficha, y avanza solo cada 8 s salvo con el foco puesto.
+- **HERO de Inicio** (`ui/home/HomeBannerView` + `BannerViewModel` + `data/Recommendations`), FIJO
+  arriba (`home_hero_height`, 226dp): las filas se desplazan por debajo, y el backdrop va a todo el
+  ancho fundiéndose con el fondo. Dos modos:
+  - **Vista previa** (`showPreview`, desde `HomeFragment.onFocusMoved`, un listener de foco global):
+    con el foco en una tarjeta de cualquier fila, enseña ESA serie — backdrop (deducido de la
+    portada con `AnimeImages.backdropFromCover` y solo si es nítido), título completo, metadatos y
+    sinopsis. Primero lo que trae la tarjeta, al instante; luego su ficha (`getSeries`, cacheada) con
+    puntuación y sinopsis. ⚠️ La ficha se pide tras 350 ms y cancelando la anterior —recorrer una
+    fila no puede lanzar una petición por tarjeta— y solo se aplica si el foco SIGUE en la misma
+    tarjeta. Es el "fondo que sigue al foco" de Netflix / Apple TV, y arregla los títulos cortados.
+  - **Recomendadas** (`setSlides`): con el foco EN el hero (ARRIBA desde la primera fila), el
+    carrusel. IZQ/DER cambian de diapositiva, CENTRO abre la ficha ("Ver ficha" se enciende con el
+    foco), y sin foco ni vista previa avanza solo cada 8 s. ⚠️ ABAJO vuelve a la tarjeta de la que
+    se subió (`onExitDown` + `lastCard`), no a la que `FocusFinder` vea más cerca bajo un hero que
+    ocupa todo el ancho.
+  - El hero NO cuenta para el foco inicial (va a *Continuar viendo* > listas > descubrir) ni para
+    "Inicio vacío"; sin recomendadas deja de ser enfocable.
   - **De dónde salen:** se intercalan de una en una las *Series relacionadas* de hasta 3 series de
     Viendo/Favoritos (intercaladas a su vez entre sí, para que una franquicia larga no se coma la
     cuota; **sin las precuelas**, `Recommendations.relatedSlugs`: quien ve la 2.ª temporada ya ha
@@ -1347,12 +1360,8 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
     Coil que el pintado (`BannerViewModel.bannerRequest`), así que al mostrarlo sale de caché.
   - Con menos de 3 (calculando, sin red, o el perfil se las ha ido añadiendo) se esconde entero.
     Se recalcula al cambiar de perfil.
-  - ⚠️ **IZQ/DER se consumen también en los extremos**: el banner ocupa todo el ancho y
-    `FocusFinder` se llevaría el foco a una tarjeta de la fila de abajo.
-  - ⚠️ **El banner y *Continuar viendo* no caben a la vez** (medido en 4K: área útil ~1860 px,
-    *Continuar viendo* 1166, el banner ~1030 con márgenes). Decisión del dueño: si hay algo que
-    reanudar el foco inicial va ahí, el scroll ancla esa fila y el banner queda encima, a una
-    pulsación de ARRIBA. Sin nada que reanudar, el foco inicial va al banner (`bestFocusTarget`).
+  - ⚠️ **DERECHA se consume también en la última diapositiva** (si no, `FocusFinder` bajaría a una
+    fila); IZQUIERDA en la primera NO, para que `MainActivity` la lleve a la barra lateral.
 - **Quitar de *Continuar viendo*: mantener pulsado** sobre la tarjeta (mismo gesto que la rejilla de
   episodios de la ficha, que es donde la app ya esconde la acción secundaria de una tarjeta).
   Pregunta antes, porque **borra el punto de reanudación** y el gesto es hermano del que abre la
@@ -1440,9 +1449,10 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
   sigue a 0 hasta el layout, y saltarla cedía el foco a la siguiente). El rescate de foco sigue con
   `bestFocusTarget`, que no espera: ahí lo urgente es no perderlo. Y `placeInitialFocus` ya no da
   por bueno el foco que hay dentro cuando se ha pedido recolocarlo (`forceFocusPlacement`).
-- ⚠️ **El banner llega segundos después que las filas y aparece ENCIMA**: al mostrarse o
-  esconderse se vuelve a anclar la fila enfocada (`SectionScrollView.keepFocusedRowInView`), o la
-  tarjeta enfocada quedaba fuera de la pantalla. Pasa al cambiar de perfil, que recalcula el banner.
+- ⚠️ **El foco por defecto de la ventana se da a la BARRA lateral** (`MainActivity.onCreate`): la
+  barra va después del contenido en el layout, y sin eso el sistema daba el foco a lo primero que
+  cargara en Inicio (una fila de descubrimiento); Inicio, al verlo ya dentro, entendía que el
+  usuario navegaba y no lo llevaba a *Continuar viendo*.
 - ⚠️ **Esconder una vista que tiene el foco lo expulsa de la sección**, y por eso existe
   `ui/FocusRescue.kt` (`rescuingFocus`), la ÚNICA implementación de la regla — la usan Inicio y Mi
   Lista, cada una con su política de destino:

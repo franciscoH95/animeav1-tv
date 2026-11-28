@@ -175,6 +175,12 @@ class MainActivity : FragmentActivity() {
 
         activeTab = savedInstanceState?.getInt("activeTab", 0) ?: 0
         selectTab(activeTab)
+        // ⚠️ El foco por defecto de la ventana, en la BARRA (plegada: aún no hay pulsaciones). La
+        // barra va después del contenido en el layout —para pintarse encima al abrirse—, así que sin
+        // esto el sistema daba el foco a lo primero enfocable de Inicio que hubiera cargado (una fila
+        // de descubrimiento), e Inicio, al ver el foco ya dentro, entendía que el usuario estaba
+        // navegando y no lo llevaba a *Continuar viendo*.
+        navSections[activeTab].requestFocus()
 
         // El selector es la puerta de entrada de la app: se pregunta SIEMPRE al abrirla, también
         // cuando hay un solo perfil.

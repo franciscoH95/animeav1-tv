@@ -4,6 +4,14 @@
     android:layout_height="match_parent"
     android:background="@color/bg_dark">
 
+    <!-- HERO fijo arriba (HomeBannerView). Con el foco en una fila enseña la tarjeta ENFOCADA (su
+         backdrop, título completo, puntuación y sinopsis); con el foco en él, el carrusel de
+         recomendadas. Las filas se desplazan por debajo: no se mueve con el scroll. -->
+    <com.animeav1.ui.home.HomeBannerView
+        android:id="@+id/home_banner"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/home_hero_height" />
+
     <!-- Scroll propio (no un NestedScrollView pelado): ancla arriba la fila que recibe el foco.
          Ver SectionScrollView — el desplazamiento mínimo de serie dejaba la fila enfocada pegada
          al borde inferior, con el título de sus tarjetas cortado por el borde de la pantalla. -->
@@ -11,8 +19,8 @@
         android:id="@+id/home_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_marginTop="@dimen/home_hero_height"
         android:clipToPadding="false"
-        android:paddingTop="@dimen/tv_safe_v"
         android:paddingBottom="@dimen/tv_safe_v"
         android:scrollbars="none">
 
@@ -20,17 +28,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
-
-            <!-- Banner de recomendadas (HomeBannerView + BannerViewModel). Escondido hasta que haya
-                 al menos Recommendations.MIN_SLIDES series con backdrop nítido. -->
-            <com.animeav1.ui.home.HomeBannerView
-                android:id="@+id/home_banner"
-                android:layout_width="match_parent"
-                android:layout_height="@dimen/home_banner_height"
-                android:layout_marginHorizontal="@dimen/tv_safe_h"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="20dp"
-                android:visibility="gone" />
 
             <!-- Continuar viendo -->
             <LinearLayout

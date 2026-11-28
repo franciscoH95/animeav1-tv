@@ -40,6 +40,11 @@ import com.animeav1.ui.player.PlayerActivity
 import com.animeav1.ui.series.SeriesActivity
 import com.animeav1.viewmodel.LocalViewModel
 import kotlinx.coroutines.flow.collectLatest
+import com.animeav1.data.AnimeImages
+import com.animeav1.data.AnimeRepository
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class HomeFragment : Fragment() {
@@ -91,6 +96,13 @@ class HomeFragment : Fragment() {
 
     private var continueEmpty = true
 
+    /** Alimenta la vista previa del hero con la tarjeta enfocada; ver [onFocusMoved]. */
+    private var heroFocusListener: ViewTreeObserver.OnGlobalFocusChangeListener? = null
+    private var previewJob: Job? = null
+
+    /** Última tarjeta enfocada en una fila: a donde vuelve ABAJO desde el hero. */
+    private var lastCard: View? = null
+
     /**
      * Para qué perfil ha llegado ya cada fila local (continuar, viendo, por ver); -1 = ninguna.
      *
@@ -121,11 +133,12 @@ class HomeFragment : Fragment() {
         emptyView       = view.findViewById(R.id.home_empty)
         banner          = view.findViewById(R.id.home_banner)
         banner.onOpen   = { series -> openBannerSeries(series) }
+        banner.onExitDown = { lastCard?.takeIf { it.isShown }?.requestFocus() == true }
 
         // El scroll ancla arriba la fila que reciba el foco, y para eso necesita saber cuáles son:
         // las locales cuelgan del contenido y las de descubrimiento de otro contenedor, así que no
         // hay una regla estructural que valga para las dos (ver HomeRowsScrollView).
-        listOf(banner, continueSection, viendoSection, porverSection).forEach { scroll.registerRow(it) }
+        listOf(continueSection, viendoSection, porverSection).forEach { scroll.registerRow(it) }
 
         view.findViewById<View>(R.id.btn_home_explore).setOnClickListener {
             // Lo único que puede hacer un usuario sin nada visto: llevarlo al catálogo.
@@ -154,6 +167,10 @@ class HomeFragment : Fragment() {
         porverRecycler.addItemDecoration(RowSpacing(10))
 
         buildDiscoveryRows(view)
+        heroFocusListener = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
+            if (newFocus != null && isVisible) onFocusMoved(newFocus)
+        }
+        view.viewTreeObserver.addOnGlobalFocusChangeListener(heroFocusListener)
         homeVm.load()
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -220,6 +237,9 @@ class HomeFragment : Fragment() {
     /** Los pulsos son infinitos: una fila que se quede cargando para siempre dejaría un animador
      *  corriendo contra una vista ya destruida. */
     override fun onDestroyView() {
+        heroFocusListener?.let { view?.viewTreeObserver?.removeOnGlobalFocusChangeListener(it) }
+        heroFocusListener = null
+        lastCard = null
         stopWatching()
         discoveryRows.values.forEach { it.pulse?.cancel(); it.pulse = null }
         discoveryRows.clear()
@@ -284,20 +304,64 @@ class HomeFragment : Fragment() {
      * falla, o si el perfil ha ido añadiendo a sus listas las que se le recomendaban.
      */
     private fun bindBanner(slides: List<Series>) {
+        // El hero siempre está (enseña la tarjeta enfocada); lo que depende de las recomendadas es
+        // si se puede SUBIR a él (setSlides lo hace enfocable o no).
         val show = slides.size >= Recommendations.MIN_SLIDES
+        val hadFocus = banner.hasFocus()
         banner.setSlides(if (show) slides else emptyList())
-        val wasShown = banner.isVisible
-        val rescued = rescuingFocus(view, { bestFocusTarget(homeIsEmpty()) }) {
-            banner.visibility = if (show) View.VISIBLE else View.GONE
-        }
-        // ⚠️ El banner llega segundos después que las filas (pide fichas y backdrops), y aparece
-        // ENCIMA de ellas: sin esto, la tarjeta que ya tenía el foco quedaba empujada fuera de la
-        // pantalla —Inicio sin ningún aro a la vista—. Pasaba al cambiar de perfil, que recalcula
-        // el banner con las listas del perfil nuevo.
-        if (wasShown != show) scroll.keepFocusedRowInView()
-        updateEmpty()
-        if (!rescued) { focusPlaced = false; watchForFocusTarget() }
+        // Se quedó sin recomendadas teniendo el foco: el foco vuelve a las filas.
+        if (hadFocus && !show) bestFocusTarget(homeIsEmpty())?.requestFocus()
     }
+
+    /**
+     * El HERO enseña la serie de la tarjeta que tiene el foco: primero con lo que trae la tarjeta, al
+     * instante, y luego completada con su ficha (puntuación, estado, sinopsis), que va cacheada.
+     *
+     * ⚠️ La ficha se pide con un pequeño retraso y cancelando la anterior: recorrer una fila con el
+     * mando no puede lanzar una petición por tarjeta. Y solo se aplica si el foco SIGUE en la misma
+     * tarjeta: si no, una respuesta lenta pintaría en el hero otra serie que la enfocada.
+     */
+    private fun onFocusMoved(focused: View) {
+        val rv = focused.parent as? RecyclerView ?: return
+        val pos = rv.getChildAdapterPosition(focused)
+        if (pos == RecyclerView.NO_POSITION) return
+        val seed = when (val a = rv.adapter) {
+            is ContinueAdapter -> a.currentList.getOrNull(pos)?.let {
+                PreviewSeed(it.slug, it.title, getString(R.string.hero_episode, it.episodeNumber), "",
+                    AnimeImages.backdropFromCover(it.coverUrl))
+            }
+            is HomePosterAdapter -> a.currentList.getOrNull(pos)?.let {
+                PreviewSeed(it.slug, it.title, listOf(it.year, it.statusName).filter(String::isNotBlank)
+                    .joinToString("  ·  "), "", AnimeImages.backdropFromCover(it.coverUrl))
+            }
+            is CatalogRowAdapter -> a.currentList.getOrNull(pos)?.let {
+                PreviewSeed(it.slug, it.title, it.category, it.synopsis,
+                    it.id.toIntOrNull()?.let(AnimeImages::backdrop).orEmpty())
+            }
+            else -> null
+        } ?: return
+        lastCard = focused
+        banner.showPreview(HomeBannerView.Preview(seed.title, seed.meta, seed.synopsis, seed.backdrop))
+        previewJob?.cancel()
+        previewJob = viewLifecycleOwner.lifecycleScope.launch {
+            delay(PREVIEW_DELAY_MS)
+            val series = runCatching { AnimeRepository.getSeries(seed.slug) }
+                .onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return@launch
+            if (view?.findFocus() !== focused) return@launch
+            val meta = HomeBannerView.metaLine(series.score, series.statusName, series.category)
+            banner.showPreview(HomeBannerView.Preview(
+                series.title,
+                if (rv.adapter is ContinueAdapter) "${seed.meta}  ·  $meta" else meta,
+                series.synopsis,
+                series.backdropUrl
+            ))
+        }
+    }
+
+    /** Lo que se sabe de una tarjeta sin pedir su ficha. */
+    private data class PreviewSeed(
+        val slug: String, val title: String, val meta: String, val synopsis: String, val backdrop: String
+    )
 
     /** Pulso de alpha idéntico al del catálogo, para que cargar se vea igual en toda la app. */
     private fun setSkeleton(views: DiscoveryRow, loading: Boolean) {
@@ -367,7 +431,7 @@ class HomeFragment : Fragment() {
      *  vacío: el estado vacío es accionable y aparecer y desaparecer sería peor que esperar. */
     private fun homeIsEmpty(): Boolean {
         val discoveryEmpty = homeVm.rows.value.values.all { it.items.isEmpty() && !it.loading }
-        return continueEmpty && viendoEmpty && porverEmpty && discoveryEmpty && !banner.isVisible
+        return continueEmpty && viendoEmpty && porverEmpty && discoveryEmpty
     }
 
     /**
@@ -410,10 +474,7 @@ class HomeFragment : Fragment() {
      */
     private fun bestFocusTarget(empty: Boolean): View? {
         if (empty) return view?.findViewById<View>(R.id.btn_home_explore)?.takeIf { it.isShown }
-        // Reanudar primero; si no hay nada que reanudar, el banner, y luego las listas.
-        if (continueRecycler.canHostFocus()) return continueRecycler
-        if (banner.isShown && banner.hasSlides) return banner
-        return listOf(viendoRecycler, porverRecycler).firstOrNull { it.canHostFocus() }
+        return listOf(continueRecycler, viendoRecycler, porverRecycler).firstOrNull { it.canHostFocus() }
             ?: discoveryRows.values.firstOrNull { it.recycler.canHostFocus() }?.recycler
             // Último recurso: un "Reintentar" visible. Cuando las filas de descubrimiento fallan es
             // lo ÚNICO focusable de Inicio, y sin esto el rescate devolvía null y dejaba el foco en la
@@ -434,7 +495,6 @@ class HomeFragment : Fragment() {
     private fun initialFocusTarget(empty: Boolean): View? {
         if (empty) return bestFocusTarget(true)
         if (!continueEmpty) return continueRecycler.takeIf { it.canHostFocus() }
-        if (banner.isShown && banner.hasSlides) return banner
         if (!viendoEmpty) return viendoRecycler.takeIf { it.canHostFocus() }
         if (!porverEmpty) return porverRecycler.takeIf { it.canHostFocus() }
         return bestFocusTarget(false)
@@ -588,5 +648,10 @@ class HomeFragment : Fragment() {
         override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
             outRect.right = (dp * view.resources.displayMetrics.density).toInt()
         }
+    }
+
+    private companion object {
+        /** Espera antes de pedir la ficha de la tarjeta enfocada: recorrer una fila no pide nada. */
+        const val PREVIEW_DELAY_MS = 350L
     }
 }

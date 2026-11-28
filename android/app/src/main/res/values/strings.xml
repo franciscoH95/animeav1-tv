@@ -100,6 +100,8 @@
     <string name="search_prompt">Escribe para buscar un anime…</string>
     <string name="search_results_count">%1$d resultados</string>
     <string name="settings">Ajustes</string>
+    <string name="hero_open">Ver ficha</string>
+    <string name="hero_episode">Continuar · Episodio %1$d</string>
     <string name="search_popular">Populares ahora</string>
 
     <!-- Home (Inicio) -->

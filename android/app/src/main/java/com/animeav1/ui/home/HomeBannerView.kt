@@ -6,30 +6,29 @@ import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
-import android.view.ViewOutlineProvider
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import coil.load
 import com.animeav1.R
+import com.animeav1.data.AnimeImages
 import com.animeav1.data.model.Series
 import com.animeav1.viewmodel.BannerViewModel
 
 /**
- * Banner de recomendadas de Inicio: una diapositiva cada vez, con su backdrop, título, puntuación,
- * estado, tipo y dos líneas de sinopsis.
+ * HERO de Inicio, fijo arriba (las filas se desplazan por debajo). Tiene dos modos:
  *
- * Es UNA sola parada de foco. Con el foco puesto, IZQUIERDA/DERECHA cambian de diapositiva y CENTRO
- * abre la ficha ([onOpen]); sin él, avanza solo cada [AUTO_ADVANCE_MS].
+ * - **Vista previa** ([showPreview]): con el foco en una tarjeta de una fila, enseña ESA serie —su
+ *   backdrop, el título completo, puntuación, estado y sinopsis—. Es el "fondo que sigue al foco" de
+ *   Netflix / Apple TV, y resuelve los títulos cortados de las tarjetas sin entrar a la ficha.
+ * - **Recomendadas** ([setSlides]): con el foco EN el hero (ARRIBA desde la primera fila), el
+ *   carrusel de [BannerViewModel]. IZQUIERDA/DERECHA cambian de diapositiva, CENTRO abre la ficha
+ *   ([onOpen]) y sin foco avanza solo cada [AUTO_ADVANCE_MS] mientras no haya vista previa.
  *
  * ⚠️ **DERECHA se consume también en la última diapositiva**: si no, `FocusFinder` buscaría a un
- * lado del banner, que ocupa todo el ancho, y se llevaría el foco a una tarjeta de la fila de abajo.
+ * lado del hero, que ocupa todo el ancho, y se llevaría el foco a una tarjeta de la fila de abajo.
  * IZQUIERDA en la primera NO se consume: la recoge `MainActivity` y lleva a la barra lateral.
- *
- * ⚠️ **No avanza mientras tiene el foco**: quien está leyendo una sinopsis no quiere que se la
- * cambien. Al salir el foco, la cuenta vuelve a empezar desde cero. Tampoco avanza con la ventana
- * oculta (el reproductor encima) ni con la pestaña escondida.
  */
 class HomeBannerView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null
@@ -37,20 +36,38 @@ class HomeBannerView @JvmOverloads constructor(
 
     var onOpen: ((Series) -> Unit)? = null
 
+    /**
+     * ABAJO desde el hero. Devuelve true si ha colocado el foco: así se vuelve a la tarjeta de la que
+     * se subió, y no a la que `FocusFinder` encuentre más cerca bajo un hero que ocupa todo el ancho.
+     */
+    var onExitDown: (() -> Boolean)? = null
+
+    /** Lo que enseña el hero en modo vista previa. `backdropUrl` vacío = sin imagen. */
+    data class Preview(
+        val title: String,
+        val meta: String,
+        val synopsis: String,
+        val backdropUrl: String
+    )
+
     private val backdrop: ImageView
     private val info: View
     private val title: TextView
     private val meta: TextView
     private val synopsis: TextView
+    private val controls: View
     private val dots: LinearLayout
 
     private var slides: List<Series> = emptyList()
     private var index = 0
 
+    /** La vista previa que se está enseñando, o null si el hero está en modo recomendadas. */
+    private var preview: Preview? = null
+
     val hasSlides: Boolean get() = slides.isNotEmpty()
 
     private val advance = Runnable {
-        if (!hasFocus() && isShown && slides.size > 1) show((index + 1) % slides.size)
+        if (preview == null && !hasFocus() && isShown && slides.size > 1) show((index + 1) % slides.size)
         schedule()
     }
 
@@ -61,31 +78,42 @@ class HomeBannerView @JvmOverloads constructor(
         title = findViewById(R.id.banner_title)
         meta = findViewById(R.id.banner_meta)
         synopsis = findViewById(R.id.banner_synopsis)
+        controls = findViewById(R.id.banner_controls)
         dots = findViewById(R.id.banner_dots)
-        setBackgroundResource(R.drawable.banner_bg)
-        foreground = context.getDrawable(R.drawable.banner_focus_ring)
-        // Las esquinas redondeadas del fondo recortan también el backdrop. En código porque el
-        // atributo XML `clipToOutline` es de API 31.
-        outlineProvider = ViewOutlineProvider.BACKGROUND
-        clipToOutline = true
-        isFocusable = true
+        setBackgroundResource(R.drawable.banner_fallback)
+        isFocusable = false
         isClickable = true
         setOnClickListener { slides.getOrNull(index)?.let { onOpen?.invoke(it) } }
     }
 
     /**
-     * Nuevas diapositivas. Si la que se estaba viendo sigue en la lista, se queda en ella: la lista
-     * cambia también cuando el perfil añade una serie a sus listas, y saltar al principio en ese
-     * momento parecería que el banner se ha reiniciado.
+     * Nuevas recomendadas. Si la que se estaba viendo sigue en la lista, se queda en ella: la lista
+     * cambia también cuando el perfil añade una serie a sus listas. Sin recomendadas el hero deja de
+     * ser enfocable (ARRIBA desde la primera fila no lleva a ninguna parte).
      */
     fun setSlides(list: List<Series>) {
         if (list == slides) return
         val current = slides.getOrNull(index)?.slug
         slides = list
         index = list.indexOfFirst { it.slug == current }.coerceAtLeast(0)
+        isFocusable = list.isNotEmpty()
         buildDots()
-        if (list.isNotEmpty()) show(index, animate = false)
+        if (preview == null && list.isNotEmpty()) show(index, animate = false)
         schedule()
+    }
+
+    /**
+     * Enseña la serie de la tarjeta enfocada. Se puede llamar dos veces para la misma tarjeta: con lo
+     * que trae la tarjeta al momento y otra vez cuando llega su ficha (puntuación, sinopsis).
+     */
+    fun showPreview(p: Preview) {
+        val changedSeries = preview?.title != p.title
+        val sameImage = preview?.backdropUrl == p.backdropUrl
+        preview = p
+        controls.visibility = View.GONE
+        contentDescription = p.title
+        render(p.title, p.meta, p.synopsis, p.backdropUrl.takeUnless { sameImage },
+            animate = changedSeries, checkSharp = true)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -94,12 +122,18 @@ class HomeBannerView @JvmOverloads constructor(
             // la barra lateral, como desde el borde de cualquier fila.
             KeyEvent.KEYCODE_DPAD_LEFT -> if (index > 0) { show(index - 1); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT -> { if (index < slides.size - 1) show(index + 1); return true }
+            KeyEvent.KEYCODE_DPAD_DOWN -> if (onExitDown?.invoke() == true) return true
         }
         return super.onKeyDown(keyCode, event)
     }
 
     override fun onFocusChanged(gainFocus: Boolean, direction: Int, previouslyFocusedRect: Rect?) {
         super.onFocusChanged(gainFocus, direction, previouslyFocusedRect)
+        // Con el foco en el hero manda el carrusel: se sale de la vista previa.
+        if (gainFocus && preview != null) {
+            preview = null
+            if (slides.isNotEmpty()) show(index)
+        }
         schedule()
     }
 
@@ -130,29 +164,43 @@ class HomeBannerView @JvmOverloads constructor(
     private fun show(i: Int, animate: Boolean = true) {
         val series = slides.getOrNull(i) ?: return
         index = i
-        backdrop.load(series.backdropUrl) {
-            BannerViewModel.bannerRequest(this)
-            crossfade(true)
-            error(R.drawable.banner_fallback)
-        }
-        title.text = series.title
-        meta.text = metaOf(series)
-        synopsis.text = series.synopsis
+        controls.visibility = View.VISIBLE
         contentDescription = series.title
+        // Las recomendadas ya vienen filtradas por backdrop nítido: no hace falta volver a medir.
+        render(series.title, metaLine(series.score, series.statusName, series.category),
+            series.synopsis, series.backdropUrl, animate, checkSharp = false)
         updateDots()
-        if (animate) {
-            info.alpha = 0f
-            info.animate().alpha(1f).setDuration(250).start()
-        }
         // Cambiar a mano también reinicia la cuenta: que no avance justo después de una pulsación.
         schedule()
     }
 
-    private fun metaOf(series: Series): String = buildList {
-        if (series.score > 0) add("★ %.1f".format(series.score))
-        add(series.statusName)
-        if (series.category.isNotBlank()) add(series.category)
-    }.joinToString("  ·  ")
+    /** @param backdropUrl null = dejar la imagen que hay; vacío = quitarla. */
+    private fun render(
+        titleText: String, metaText: String, synopsisText: String,
+        backdropUrl: String?, animate: Boolean, checkSharp: Boolean
+    ) {
+        title.text = titleText
+        meta.text = metaText
+        synopsis.text = synopsisText
+        when {
+            backdropUrl == null -> Unit
+            backdropUrl.isBlank() -> backdrop.setImageDrawable(null)
+            else -> backdrop.load(backdropUrl) {
+                BannerViewModel.bannerRequest(this)
+                crossfade(true)
+                error(R.drawable.banner_fallback)
+                // ⚠️ Un backdrop chico (o la portada estirada) se ve pixelado a lo ancho de la TV:
+                // si no es nítido, se queda el degradado de fondo. Mismo criterio que la ficha.
+                if (checkSharp) listener(onSuccess = { _, result ->
+                    if (!AnimeImages.isSharpBanner(result.drawable.intrinsicWidth)) backdrop.setImageDrawable(null)
+                })
+            }
+        }
+        if (animate) {
+            info.alpha = 0f
+            info.animate().alpha(1f).setDuration(200).start()
+        }
+    }
 
     private fun buildDots() {
         dots.removeAllViews()
@@ -180,11 +228,18 @@ class HomeBannerView @JvmOverloads constructor(
         }
     }
 
-    private companion object {
-        const val AUTO_ADVANCE_MS = 8_000L
-        const val INFO_FRACTION = 0.55f
-        const val DOT_DP = 6
-        const val DOT_ACTIVE_DP = 20
-        const val DOT_GAP_DP = 6
+    companion object {
+        private const val AUTO_ADVANCE_MS = 8_000L
+        private const val INFO_FRACTION = 0.55f
+        private const val DOT_DP = 6
+        private const val DOT_ACTIVE_DP = 20
+        private const val DOT_GAP_DP = 6
+
+        /** "★ 8.7 · En emisión · TV Anime", saltándose lo que falte. Lo usan los dos modos. */
+        fun metaLine(score: Double, status: String, category: String): String = buildList {
+            if (score > 0) add("★ %.1f".format(score))
+            if (status.isNotBlank()) add(status)
+            if (category.isNotBlank()) add(category)
+        }.joinToString("  ·  ")
     }
 }
