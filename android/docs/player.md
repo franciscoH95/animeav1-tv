@@ -238,6 +238,15 @@
   ("Cargando Voe (Doblado)…") solo sale si lo ha pedido el usuario (`SourceSelector.insisted`: panel
   o "Reintentar"); los avisos de fallback dicen "Este servidor no responde / va muy lento. Probando
   otro…" sin nombrar proveedores: "Byse" o "Voe" no le dicen nada a quien solo quiere ver el episodio.
+- **Ajustes de reproducción del APARATO** (`data/PlaybackSettings`, SharedPreferences
+  `playback_settings`; Ajustes → filas "Audio por defecto" y "Siguiente episodio automático"). Por
+  aparato y no por perfil a propósito: por perfil haría falta tabla nueva en Room + migración + ampliar
+  la copia. **Audio por defecto** = el ÚLTIMO recurso de `SourceSelector.pickDefault` (parámetro
+  `defaultAudio`): cualquier preferencia de la serie, guardada o traída, manda; y se ignora si el
+  episodio no trae esa pista. No escribe `series_prefs` (no es una elección del usuario EN la serie).
+  Verificado en el emulador: sin `series_prefs` y con "Doblado", el episodio arrancó en DOBLADO y la
+  tabla siguió vacía. **Sin siguiente automático**, la tarjeta "A continuación" sale igual pero sin
+  cuenta atrás ni barra (`showNextEpisodeCard`): el siguiente solo empieza con "Ver ahora".
 - **Nombre del botón enfocado** (`ctrl_focus_label`, `showFocusLabel`): los botones de la fila son
   solo iconos, y el de servidores o el ✓ no se entendían. El rótulo se centra bajo el botón y su
   hueco se reserva siempre (INVISIBLE) para que la fila no salte. Con el foco en la barra de

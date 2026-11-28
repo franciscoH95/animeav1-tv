@@ -10,10 +10,13 @@ import com.animeav1.data.model.EmbedServer
  *
  * @param penaltyOf lo que le queda a la marca de fallo de un embed, por su URL (0 = no ha fallado).
  * @param av1Hardware si este aparato decodifica AV1 Main10 por hardware (ver [PlaybackPolicy.rank]).
+ * @param defaultAudio la pista por defecto del aparato (Ajustes → Reproducción), o null = la primera
+ *   del sitio. Es lo ÚLTIMO que se mira: cualquier preferencia de la serie, guardada o traída, manda.
  */
 class SourceSelector(
     private val penaltyOf: (embedUrl: String) -> Long,
-    private val av1Hardware: () -> Boolean
+    private val av1Hardware: () -> Boolean,
+    private val defaultAudio: () -> AudioTrack? = { null }
 ) {
 
     /**
@@ -151,7 +154,10 @@ class SourceSelector(
         // si no, la primera (SUB). Ordenando todo junto, sin preferencia de pista y con los hosts
         // de SUB marcados como caídos, el primer "vivo" podía ser uno de DOBLADO: el episodio
         // arrancaba doblado sin que nadie lo pidiera.
-        val track = preferredAudio?.takeIf { a -> embeds.any { it.audio == a } } ?: embeds.first().audio
+        // Sin preferencia de la serie, el audio por defecto del aparato si el episodio lo trae.
+        val track = preferredAudio?.takeIf { a -> embeds.any { it.audio == a } }
+            ?: defaultAudio()?.takeIf { a -> embeds.any { it.audio == a } }
+            ?: embeds.first().audio
         // Dentro de la pista, lo que ha fallado hace poco va al final (ver
         // AnimeRepository.markSourceFailed): con un proveedor caído, cada episodio empezaba
         // esperando a que volviera a fallar. Solo reordena, y entre las que fallaron va última la

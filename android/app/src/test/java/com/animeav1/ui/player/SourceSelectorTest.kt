@@ -23,8 +23,9 @@ class SourceSelectorTest {
 
     private fun selector(
         embeds: List<EmbedServer> = all,
-        av1Hardware: Boolean = true
-    ) = SourceSelector({ penalties[it] ?: 0L }, { av1Hardware }).also { it.embeds = embeds }
+        av1Hardware: Boolean = true,
+        defaultAudio: AudioTrack? = null
+    ) = SourceSelector({ penalties[it] ?: 0L }, { av1Hardware }, { defaultAudio }).also { it.embeds = embeds }
 
     private fun SourceSelector.playsPick(embed: EmbedServer) {
         onSelected(embed, fromUser = true)
@@ -36,6 +37,25 @@ class SourceSelectorTest {
     @Test
     fun `sin preferencia arranca en la primera pista y sigue el orden del sitio`() {
         assertEquals(hlsSub, selector().pickDefault(all))
+    }
+
+    // ── Audio por defecto (ajuste del aparato) ────────────────────────────────────────────────
+
+    @Test
+    fun `sin preferencia de la serie arranca en el audio por defecto`() {
+        assertEquals(voeDub, selector(defaultAudio = AudioTrack.DUB).pickDefault(all))
+    }
+
+    @Test
+    fun `la preferencia guardada de la serie manda sobre el audio por defecto`() {
+        val s = selector(defaultAudio = AudioTrack.DUB).apply { applySaved(audio = "SUB", server = "HLS") }
+        assertEquals(hlsSub, s.pickDefault(all))
+    }
+
+    @Test
+    fun `el audio por defecto se ignora si el episodio no trae esa pista`() {
+        val subOnly = listOf(hlsSub, voeSub)
+        assertEquals(hlsSub, selector(embeds = subOnly, defaultAudio = AudioTrack.DUB).pickDefault(subOnly))
     }
 
     @Test

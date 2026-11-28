@@ -118,6 +118,13 @@
     <string name="home_row_top">Mejor valorados</string>
     <string name="home_row_movies">Películas</string>
     <string name="home_see_all">Ver todo</string>
+    <string name="settings_audio">Audio por defecto: %1$s</string>
+    <string name="settings_audio_sub">Subtitulado</string>
+    <string name="settings_audio_dub">Doblado</string>
+    <string name="settings_autoplay">Siguiente episodio automático: %1$s</string>
+    <string name="settings_yes">Sí</string>
+    <string name="settings_no">No</string>
+    <string name="settings_version">Versión %1$s</string>
     <string name="home_row_failed">No se pudo cargar esta fila</string>
     <string name="home_explore">Explorar catálogo</string>
     <string name="home_empty">Aún no has empezado a ver nada.\nExplora el Catálogo para empezar.</string>

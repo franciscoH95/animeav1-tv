@@ -14,6 +14,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
@@ -43,6 +44,7 @@ import com.animeav1.R
 import com.animeav1.viewmodel.BannerViewModel
 import com.animeav1.data.AnimeImages
 import com.animeav1.data.AnimeRepository
+import com.animeav1.data.PlaybackSettings
 import com.animeav1.data.ByseParser
 import com.animeav1.data.LocalRepository
 import com.animeav1.data.StreamUrlParser
@@ -140,7 +142,12 @@ class PlayerActivity : FragmentActivity() {
     private var resumePromptPositionMs = 0L
 
     /** Qué fuente toca, quién la eligió y qué viaja al episodio siguiente. */
-    private val sources = SourceSelector(AnimeRepository::failurePenalty) { Av1Support.hardwareMain10 }
+    private val playbackSettings by lazy { PlaybackSettings(applicationContext) }
+    private val sources = SourceSelector(
+        penaltyOf = AnimeRepository::failurePenalty,
+        av1Hardware = { Av1Support.hardwareMain10 },
+        defaultAudio = { playbackSettings.defaultAudio }
+    )
     private val embedList get() = sources.embeds
     private val selectedEmbed get() = sources.selected
 
@@ -1460,6 +1467,11 @@ class PlayerActivity : FragmentActivity() {
         }
         nextEpProgress.progress = 0
         nextEpCountdown.text = getString(R.string.next_in, NEXT_COUNTDOWN_SECS)
+        // Ajustes → Reproducción: sin "siguiente automático", la tarjeta sale igual (Ver ahora /
+        // Cancelar) pero sin cuenta atrás ni barra: el siguiente solo empieza si se pide.
+        val autoplay = playbackSettings.autoplayNext
+        nextEpCountdown.isVisible = autoplay
+        nextEpProgress.isVisible = autoplay
         // Entra con un fundido y subiendo un poco, en vez de aparecer de golpe sobre el vídeo.
         nextEpisodeCard.alpha = 0f
         nextEpisodeCard.translationY = NEXT_CARD_RISE_DP * resources.displayMetrics.density
@@ -1467,7 +1479,7 @@ class PlayerActivity : FragmentActivity() {
         nextEpisodeCard.animate().alpha(1f).translationY(0f)
             .setDuration(NEXT_CARD_ENTER_MS).withLayer().start()
         btnPlayNext.post { btnPlayNext.requestFocus() }
-        startNextCountdown()
+        if (autoplay) startNextCountdown()
     }
 
     /**

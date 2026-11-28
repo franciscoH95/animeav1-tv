@@ -7,7 +7,10 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.animeav1.BuildConfig
 import com.animeav1.R
+import com.animeav1.data.PlaybackSettings
+import com.animeav1.data.model.AudioTrack
 import com.animeav1.data.LocalRepository
 import com.animeav1.data.ProfileManager
 import com.animeav1.data.local.AppDatabase
@@ -26,6 +29,33 @@ import kotlinx.coroutines.launch
  */
 class ProfileSettingsActivity : AppCompatActivity() {
 
+    private val playback by lazy { PlaybackSettings(applicationContext) }
+
+    /**
+     * Ajustes de reproducción: cada fila enseña su valor y CENTRO lo alterna. Sin preferencia
+     * guardada el audio se enseña como "Subtitulado", que es lo que hace el reproductor (la primera
+     * pista del sitio).
+     */
+    private fun setupPlaybackSettings() {
+        val audio = findViewById<TextView>(R.id.settings_audio)
+        val autoplay = findViewById<TextView>(R.id.settings_autoplay)
+        fun render() {
+            audio.text = getString(R.string.settings_audio, getString(
+                if (playback.defaultAudio == AudioTrack.DUB) R.string.settings_audio_dub else R.string.settings_audio_sub))
+            autoplay.text = getString(R.string.settings_autoplay, getString(
+                if (playback.autoplayNext) R.string.settings_yes else R.string.settings_no))
+        }
+        audio.setOnClickListener {
+            playback.defaultAudio = if (playback.defaultAudio == AudioTrack.DUB) AudioTrack.SUB else AudioTrack.DUB
+            render()
+        }
+        autoplay.setOnClickListener {
+            playback.autoplayNext = !playback.autoplayNext
+            render()
+        }
+        render()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_profile_settings)
@@ -42,6 +72,9 @@ class ProfileSettingsActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.settings_updates).setOnClickListener {
             startActivity(Intent(this, UpdateSettingsActivity::class.java))
         }
+        setupPlaybackSettings()
+        findViewById<TextView>(R.id.settings_version).text =
+            getString(R.string.settings_version, BuildConfig.VERSION_NAME)
 
         // ⚠️ Resolver el perfil aquí también, como hacen MainActivity y ProfilesActivity:
         // `ProfileManager.init()` solo restaura el **id** de SharedPreferences, así que tras una

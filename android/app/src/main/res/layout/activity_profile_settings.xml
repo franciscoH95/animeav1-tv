@@ -6,8 +6,9 @@
   y "Copia"): son acciones de la APP, no de una sección, y ocupaban sitio en una fila cuyo trabajo es
   elegir sub-lista.
 
-  Lista vertical y no una rejilla: son dos acciones y con un mando ARRIBA/ABAJO es la navegación más
-  corta posible.
+  Lista vertical y no una rejilla: con un mando ARRIBA/ABAJO es la navegación más corta posible.
+  ⚠️ Tiene que CABER en 540dp sin scroll (cabecera + 5 filas + versión): por eso el avatar es de 72dp
+  y las filas de 52dp. Una fila más necesita recortar otra cosa o pasar a dos columnas.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -27,14 +28,14 @@
              pero en la pantalla que habla del perfil. -->
         <TextView
             android:id="@+id/settings_avatar"
-            android:layout_width="96dp"
-            android:layout_height="96dp"
+            android:layout_width="72dp"
+            android:layout_height="72dp"
             android:gravity="center"
-            android:textSize="34sp"
+            android:textSize="28sp"
             android:textStyle="bold"
             android:textColor="#FFFFFF"
             android:background="@drawable/profile_avatar_bg"
-            android:layout_marginBottom="14dp" />
+            android:layout_marginBottom="10dp" />
 
         <TextView
             android:id="@+id/settings_name"
@@ -51,14 +52,14 @@
             android:textColor="@color/text_secondary"
             android:textSize="12sp"
             android:gravity="center"
-            android:layout_marginTop="6dp"
-            android:layout_marginBottom="30dp" />
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="20dp" />
 
         <Button
             android:id="@+id/settings_profiles"
             style="@style/Widget.AppCompat.Button.Borderless"
             android:layout_width="420dp"
-            android:layout_height="60dp"
+            android:layout_height="52dp"
             android:text="@string/settings_profiles"
             android:textSize="15sp"
             android:textColor="@color/text_primary"
@@ -68,14 +69,14 @@
             android:drawablePadding="16dp"
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="8dp"
             android:focusable="true" />
 
         <Button
             android:id="@+id/settings_backup"
             style="@style/Widget.AppCompat.Button.Borderless"
             android:layout_width="420dp"
-            android:layout_height="60dp"
+            android:layout_height="52dp"
             android:text="@string/settings_backup"
             android:textSize="15sp"
             android:textColor="@color/text_primary"
@@ -85,14 +86,48 @@
             android:drawablePadding="16dp"
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="8dp"
+            android:focusable="true" />
+
+        <!-- Reproducción (ajustes del APARATO, no del perfil: ver PlaybackSettings). Cada fila dice
+             su valor y CENTRO lo cambia: con dos opciones, un diálogo sería una pulsación más. -->
+        <Button
+            android:id="@+id/settings_audio"
+            style="@style/Widget.AppCompat.Button.Borderless"
+            android:layout_width="420dp"
+            android:layout_height="52dp"
+            android:textSize="15sp"
+            android:textColor="@color/text_primary"
+            android:background="@drawable/card_focus_bg"
+            android:gravity="center_vertical"
+            android:drawableStart="@drawable/ic_subtitles"
+            android:drawablePadding="16dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:layout_marginBottom="8dp"
+            android:focusable="true" />
+
+        <Button
+            android:id="@+id/settings_autoplay"
+            style="@style/Widget.AppCompat.Button.Borderless"
+            android:layout_width="420dp"
+            android:layout_height="52dp"
+            android:textSize="15sp"
+            android:textColor="@color/text_primary"
+            android:background="@drawable/card_focus_bg"
+            android:gravity="center_vertical"
+            android:drawableStart="@drawable/ic_skip_next"
+            android:drawablePadding="16dp"
+            android:paddingStart="24dp"
+            android:paddingEnd="24dp"
+            android:layout_marginBottom="8dp"
             android:focusable="true" />
 
         <Button
             android:id="@+id/settings_updates"
             style="@style/Widget.AppCompat.Button.Borderless"
             android:layout_width="420dp"
-            android:layout_height="60dp"
+            android:layout_height="52dp"
             android:text="@string/settings_updates"
             android:textSize="15sp"
             android:textColor="@color/text_primary"
@@ -103,6 +138,14 @@
             android:paddingStart="24dp"
             android:paddingEnd="24dp"
             android:focusable="true" />
+
+        <TextView
+            android:id="@+id/settings_version"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
     </LinearLayout>
 
 </FrameLayout>
