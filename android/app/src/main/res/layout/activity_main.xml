@@ -31,57 +31,8 @@
             android:alpha="0"
             android:visibility="gone" />
 
-        <!--
-          Barra lateral (como Netflix / Disney+ / Apple TV). Plegada mide `nav_rail_width` y solo
-          enseña iconos; al entrar el foco se abre a `nav_rail_width_open` con los nombres, POR ENCIMA
-          del contenido (no lo empuja: la rejilla no se re-maqueta en cada pulsación). La abre y
-          cierra `MainActivity.setNavOpen` según dónde esté el foco.
-          Antes era una barra de pestañas arriba, que se comía 52dp de alto en todas las pantallas.
-        -->
-        <LinearLayout
-            android:id="@+id/nav_rail"
-            android:layout_width="@dimen/nav_rail_width"
-            android:layout_height="match_parent"
-            android:orientation="vertical"
-            android:paddingTop="@dimen/tv_safe_v"
-            android:paddingBottom="@dimen/tv_safe_v">
-
-            <include android:id="@+id/nav_profile" layout="@layout/view_nav_profile" />
-            <include android:id="@+id/nav_search" layout="@layout/view_nav_item" />
-
-            <!-- Hueco: las secciones quedan agrupadas en el centro, como en las apps de streaming. -->
-            <Space
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <include android:id="@+id/nav_home" layout="@layout/view_nav_item" />
-            <include android:id="@+id/nav_catalog" layout="@layout/view_nav_item" />
-            <include android:id="@+id/nav_schedule" layout="@layout/view_nav_item" />
-            <include android:id="@+id/nav_mylist" layout="@layout/view_nav_item" />
-
-            <Space
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="1" />
-
-            <include android:id="@+id/nav_settings" layout="@layout/view_nav_item" />
-
-            <!-- Reloj. Una TV no tiene barra de estado: sin él, la hora no está en ninguna parte.
-                 `TextClock` se suscribe solo al tick del sistema mientras está en la ventana.
-                 ⚠️ NO focusable: no hace nada al pulsarlo y sería una parada muerta. -->
-            <TextClock
-                android:id="@+id/nav_clock"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:format12Hour="h:mm"
-                android:format24Hour="H:mm"
-                android:textColor="@color/text_secondary"
-                android:textSize="13sp"
-                android:focusable="false" />
-        </LinearLayout>
+        <!-- Barra lateral: compartida con la ficha, la búsqueda y los ajustes (ui/NavRail). -->
+        <include layout="@layout/view_nav_rail" />
     </FrameLayout>
 
     <include layout="@layout/view_exit_confirm" />
