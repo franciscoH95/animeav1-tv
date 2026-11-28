@@ -35,7 +35,20 @@
     <dimen name="continue_thumb_height">144dp</dimen>
     <!-- Alto del HERO de Inicio (fijo arriba; las filas se desplazan debajo). Con las tarjetas de
          Inicio cabe una fila entera debajo en una pantalla 16:9. -->
-    <dimen name="home_hero_height">226dp</dimen>
+    <dimen name="home_hero_height">320dp</dimen>
+    <!-- Cuánto se montan las filas sobre el fundido inferior del hero (como Stremio): el rótulo de la
+         primera fila queda sobre la imagen. Va emparejado con el padding inferior del texto del hero. -->
+    <dimen name="home_hero_overlap">72dp</dimen>
+    <!-- Donde empieza el texto del hero: el hero va a todo el ancho, POR DEBAJO de la barra lateral,
+         así que su texto se alinea con las filas (nav_rail_width + tv_safe_h). -->
+    <dimen name="home_hero_text_start">120dp</dimen>
+    <!-- = home_hero_height - home_hero_overlap - home_rows_fade (los dimens no se pueden restar:
+         cambiarlos juntos). El scroll empieza home_rows_fade más arriba: ese padding es donde se
+         desvanece lo que asoma por encima del rótulo de la fila enfocada (ver SectionScrollView). -->
+    <dimen name="home_hero_scroll_top">216dp</dimen>
+    <dimen name="home_rows_fade">32dp</dimen>
+    <!-- = home_hero_overlap + 40dp: el texto del hero acaba por encima del rótulo de la primera fila. -->
+    <dimen name="home_hero_text_bottom">112dp</dimen>
 
     <!-- Tarjetas de "Series relacionadas" (ficha de serie). ⚠️ Las dos van juntas: el arte es 2:3,
          así que la altura del póster es el ancho × 1,5. Antes la tarjeta medía 110dp de ancho y el

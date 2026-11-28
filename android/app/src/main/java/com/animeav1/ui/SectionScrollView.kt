@@ -27,6 +27,22 @@ class SectionScrollView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
 ) : NestedScrollView(context, attrs, defStyleAttr) {
 
+    /**
+     * Con `requiresFadingEdge` (Inicio) solo se difumina ARRIBA, donde las filas pasan por debajo del
+     * hero. Abajo el borde se comía el título y el "quedan X min" de las tarjetas de la última fila.
+     */
+    override fun getBottomFadingEdgeStrength(): Float = 0f
+
+    /**
+     * El difuminado de arriba va EN el padding superior, no debajo de él. Android lo pinta a partir
+     * de `paddingTop`, y como la fila enfocada se ancla justo ahí (ver [requestChildFocus]), su
+     * rótulo quedaba dentro del degradado, casi invisible. Con esto el degradado ocupa el padding
+     * (`fadingEdgeLength` = `paddingTop`) y lo que se desvanece es lo que asoma por encima del rótulo.
+     */
+    override fun isPaddingOffsetRequired(): Boolean = isVerticalFadingEdgeEnabled || super.isPaddingOffsetRequired()
+
+    override fun getTopPaddingOffset(): Int = if (isVerticalFadingEdgeEnabled) -paddingTop else super.getTopPaddingOffset()
+
     private val rows = ArrayList<View>()
 
     private companion object {

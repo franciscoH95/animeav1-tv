@@ -9,17 +9,18 @@
         android:scaleType="centerCrop"
         android:importantForAccessibility="no" />
 
-    <!-- Oscurece la izquierda (donde va el texto) y funde el borde de abajo con las filas. -->
+    <!-- Oscurece la izquierda (donde va el texto) y funde el borde de abajo con las filas. Los
+         degradados los pone HomeBannerView con SoftGradient (curva suave, sin codo ni borde). -->
     <View
+        android:id="@+id/banner_scrim"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/banner_scrim" />
+        android:layout_height="match_parent" />
 
     <View
+        android:id="@+id/banner_bottom_fade"
         android:layout_width="match_parent"
-        android:layout_height="96dp"
-        android:layout_gravity="bottom"
-        android:background="@drawable/hero_bottom_fade" />
+        android:layout_height="128dp"
+        android:layout_gravity="bottom" />
 
     <LinearLayout
         android:id="@+id/banner_info"
@@ -27,17 +28,18 @@
         android:layout_height="match_parent"
         android:duplicateParentState="true"
         android:orientation="vertical"
-        android:gravity="center_vertical"
-        android:paddingStart="@dimen/tv_safe_h"
+        android:gravity="bottom"
+        android:paddingStart="@dimen/home_hero_text_start"
         android:paddingTop="@dimen/tv_safe_v"
-        android:paddingEnd="16dp">
+        android:paddingEnd="16dp"
+        android:paddingBottom="@dimen/home_hero_text_bottom">
 
         <TextView
             android:id="@+id/banner_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/text_primary"
-            android:textSize="28sp"
+            android:textSize="32sp"
             android:textStyle="bold"
             android:maxLines="2"
             android:ellipsize="end"
@@ -50,7 +52,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:textColor="@color/accent_light"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:maxLines="1"
             android:ellipsize="end" />
 
@@ -62,8 +64,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            android:lineSpacingExtra="2dp"
+            android:textSize="15sp"
+            android:lineSpacingExtra="3dp"
+            android:shadowColor="#99000000"
+            android:shadowRadius="4"
             android:minLines="3"
             android:maxLines="3"
             android:ellipsize="end" />

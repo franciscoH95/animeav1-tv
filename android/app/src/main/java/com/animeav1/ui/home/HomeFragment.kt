@@ -82,6 +82,14 @@ class HomeFragment : Fragment() {
 
     /** Coloca el foco aunque ya esté dentro del fragment; ver [rearmInitialFocus]. */
     private var forceFocusPlacement = false
+
+    /**
+     * `keyTicks` del momento en que se colocó el foco inicial en una FILA porque el banner aún no
+     * tenía recomendadas (tardan unos segundos: hay que pedir fichas y backdrops). Si llegan y el
+     * usuario no ha pulsado nada desde entonces, el foco sube al banner ([bindBanner]). null = no
+     * hay nada pendiente.
+     */
+    private var bannerFocusPendingAt: Int? = null
     private lateinit var continueAdapter: ContinueAdapter
     private lateinit var viendoAdapter: HomePosterAdapter
     private lateinit var porverAdapter: HomePosterAdapter
@@ -310,7 +318,17 @@ class HomeFragment : Fragment() {
         val hadFocus = banner.hasFocus()
         banner.setSlides(if (show) slides else emptyList())
         // Se quedó sin recomendadas teniendo el foco: el foco vuelve a las filas.
-        if (hadFocus && !show) bestFocusTarget(homeIsEmpty())?.requestFocus()
+        // Si vuelven sin que se haya pulsado nada (al cambiar de perfil se recalculan), el foco sube.
+        if (hadFocus && !show && bestFocusTarget(homeIsEmpty())?.requestFocus() == true) {
+            bannerFocusPendingAt = keyTicks()
+        }
+        // Llegaron con el foco inicial puesto en una fila a falta de banner y sin que el usuario haya
+        // tocado nada: sube al banner, que es donde se arranca.
+        val pendingAt = bannerFocusPendingAt
+        if (show && pendingAt != null) {
+            bannerFocusPendingAt = null
+            if (pendingAt == keyTicks() && isVisible && !hadFocus) banner.requestFocus()
+        }
     }
 
     /**
@@ -494,6 +512,9 @@ class HomeFragment : Fragment() {
      */
     private fun initialFocusTarget(empty: Boolean): View? {
         if (empty) return bestFocusTarget(true)
+        // Inicio arranca en el banner de recomendadas (como Stremio / Netflix). Si aún no las hay,
+        // va a las filas y tryFocus deja apuntado que suba cuando lleguen (bannerFocusPendingAt).
+        if (banner.hasSlides && banner.isFocusable) return banner
         if (!continueEmpty) return continueRecycler.takeIf { it.canHostFocus() }
         if (!viendoEmpty) return viendoRecycler.takeIf { it.canHostFocus() }
         if (!porverEmpty) return porverRecycler.takeIf { it.canHostFocus() }
@@ -602,6 +623,7 @@ class HomeFragment : Fragment() {
         if (!target.requestFocus()) return false
         focusPlaced = true
         forceFocusPlacement = false
+        bannerFocusPendingAt = if (target !== banner && !homeIsEmpty()) keyTicks() else null
         return true
     }
 

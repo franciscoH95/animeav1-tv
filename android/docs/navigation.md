@@ -12,8 +12,16 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
 *Películas*). Las locales salen de Room; las de descubrimiento de `HomeViewModel`.
 
 - **HERO de Inicio** (`ui/home/HomeBannerView` + `BannerViewModel` + `data/Recommendations`), FIJO
-  arriba (`home_hero_height`, 226dp): las filas se desplazan por debajo, y el backdrop va a todo el
-  ancho fundiéndose con el fondo. Dos modos:
+  arriba (`home_hero_height`, 320dp, ~60 % de la pantalla, al estilo Stremio): las filas se desplazan
+  por debajo, y el backdrop va a TODO el ancho —también por debajo de la barra lateral, que plegada
+  es transparente— fundiéndose con el fondo. El texto va pegado abajo y alineado con las filas
+  (`home_hero_text_start`). Las filas se MONTAN `home_hero_overlap` (72dp) sobre su fundido inferior:
+  el rótulo de la fila enfocada queda sobre la imagen, con 40dp de aire bajo el texto del hero. ⚠️ Los dimens van emparejados (no se pueden
+  restar en XML; ver `dimens.xml`), y el alto está medido: con el hero a 340dp la fila de pósters
+  (~300dp) ya no cabía entera y se cortaba por abajo. ⚠️ Lo que asoma por encima de la fila anclada
+  se desvanece en el `paddingTop` del scroll (`home_rows_fade`): Android pinta el difuminado DEBAJO
+  del padding, encima del rótulo, y `SectionScrollView` lo sube al padding (`getTopPaddingOffset`);
+  abajo no difumina (se comía el título de las tarjetas). Dos modos:
   - **Vista previa** (`showPreview`, desde `HomeFragment.onFocusMoved`, un listener de foco global):
     con el foco en una tarjeta de cualquier fila, enseña ESA serie — backdrop (deducido de la
     portada con `AnimeImages.backdropFromCover` y solo si es nítido), título completo, metadatos y
@@ -23,14 +31,23 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
     tarjeta. Es el "fondo que sigue al foco" de Netflix / Apple TV, y arregla los títulos cortados.
   - **Recomendadas** (`setSlides`): con el foco EN el hero (ARRIBA desde la primera fila), el
     carrusel. IZQ/DER cambian de diapositiva, CENTRO abre la ficha ("Ver ficha" se enciende con el
-    foco), y sin foco ni vista previa avanza solo cada 8 s. ⚠️ ABAJO vuelve a la tarjeta de la que
+    foco), y sin vista previa avanza solo cada 8 s, también con el foco en él (IZQ/DER reinician la
+    cuenta). ⚠️ ABAJO vuelve a la tarjeta de la que
     se subió (`onExitDown` + `lastCard`), no a la que `FocusFinder` vea más cerca bajo un hero que
     ocupa todo el ancho.
+  - **Degradados y animaciones**: el oscurecido de la izquierda y el fundido de abajo NO son
+    `<gradient>` de XML (tres colores unidos con rectas: un codo visible y un borde donde llega a
+    transparente) sino `ui/SoftGradient` (curva smoothstep en 16 paradas; su curva lleva test JVM).
+    Al cambiar de serie el texto sale y entra deslizándose (`swapText`; el último `render` gana si
+    llega otro a mitad del fundido), el backdrop funde en `CROSSFADE_MS` y el punto activo se estira
+    animado.
   - ⚠️ **El texto tiene que caber en el alto FIJO del hero** (`fitLines`): el carrusel lleva además
     "Ver ficha" y los puntos, y con un título de dos líneas ("Steel Ball Run: JoJo no Kimyou na
     Bouken") el bloque se salía por abajo. En el carrusel: título a 1 línea y sinopsis a 2; en la
     vista previa (sin controles): 2 y 3. Medido en las 8 diapositivas: mismo margen inferior en todas.
-  - El hero NO cuenta para el foco inicial (va a *Continuar viendo* > listas > descubrir) ni para
+  - **El foco inicial va al banner** si ya tiene recomendadas; si no (tardan unos segundos la primera
+    vez), a *Continuar viendo* > listas > descubrir, y SUBE al banner cuando llegan solo si el usuario
+    no ha pulsado nada desde entonces (`bannerFocusPendingAt` contra `keyTicks`). No cuenta para
     "Inicio vacío"; sin recomendadas deja de ser enfocable.
   - **De dónde salen:** se intercalan de una en una las *Series relacionadas* de hasta 3 series de
     Viendo/Favoritos (intercaladas a su vez entre sí, para que una franquicia larga no se coma la
@@ -187,6 +204,13 @@ De arriba abajo: **perfil** (avatar + nombre; abre los ajustes del perfil), **Bu
   foco global. ⚠️ Solo tras la primera pulsación (`keyTicks > 0`): al arrancar, antes de que Inicio
   tenga nada enfocable, el sistema da el foco al primer elemento de la barra y abrirla ahí era un
   parpadeo que nadie había pedido.
+- **Transparente plegada** (degradado de `SoftGradient` desde el borde, `RAIL_ALPHA`), como Stremio:
+  `fragment_container` va a todo el ancho y cada sección deja su hueco con
+  `layout_marginStart="@dimen/nav_rail_width"` en su raíz (Catálogo, Horario, Mi Lista; en Inicio, el
+  scroll y el estado vacío), salvo el hero de Inicio, que pasa por debajo. ⚠️ Una sección nueva
+  tiene que llevar ese margen o se pintará debajo de los iconos. **Abierta** va casi opaca y solo
+  se difumina su borde (`setNavOpen` cambia el fondo): transparente, los nombres se leían encima del
+  texto del hero.
 - El foco va con una píldora de acento (`nav_item_bg`). Los extremos (perfil arriba, Ajustes abajo)
   apuntan su `nextFocusUp/Down` a sí mismos: sin eso `FocusFinder` se escapaba al contenido.
 - **El reloj** es un `TextClock` (una TV no tiene barra de estado): se suscribe solo al tick del

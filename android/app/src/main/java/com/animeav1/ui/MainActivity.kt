@@ -7,11 +7,13 @@ import android.view.View
 import android.view.ViewTreeObserver
 import android.transition.AutoTransition
 import android.transition.TransitionManager
+import android.graphics.drawable.Drawable
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentActivity
@@ -45,6 +47,8 @@ class MainActivity : FragmentActivity() {
     private lateinit var navSections: List<View>
     private lateinit var navRail: ViewGroup
     private lateinit var navScrim: View
+    private lateinit var railClosedBg: Drawable
+    private lateinit var railOpenBg: Drawable
     private var navOpen = false
     private var activeTab = 0
 
@@ -75,6 +79,14 @@ class MainActivity : FragmentActivity() {
 
         navRail  = findViewById(R.id.nav_rail)
         navScrim = findViewById(R.id.nav_scrim)
+        // Plegada, la barra es transparente con un degradado suave desde el borde (como Stremio):
+        // deja ver el hero de Inicio, que se extiende por debajo, y los iconos se siguen leyendo.
+        // Abierta, va opaca y solo se difumina su borde: si no, los nombres se leían ENCIMA del
+        // texto del hero.
+        val railColor = ContextCompat.getColor(this, R.color.nav_rail_bg)
+        railClosedBg = SoftGradient.drawable(railColor, SoftGradient.From.LEFT, maxAlpha = RAIL_ALPHA)
+        railOpenBg = SoftGradient.drawable(railColor, SoftGradient.From.LEFT, maxAlpha = 0.97f, hold = 0.8f)
+        navRail.background = railClosedBg
         navSections = listOf(
             setUpNavItem(R.id.nav_home,     R.drawable.ic_home,     R.string.tab_home)     { openSection(0) },
             setUpNavItem(R.id.nav_catalog,  R.drawable.ic_catalog,  R.string.tab_catalog)  { openSection(1) },
@@ -339,9 +351,9 @@ class MainActivity : FragmentActivity() {
             navRail.parent as ViewGroup,
             AutoTransition().setDuration(160).excludeTarget(R.id.fragment_container, true)
         )
-        navRail.layoutParams = navRail.layoutParams.apply {
-            width = resources.getDimensionPixelSize(if (open) R.dimen.nav_rail_width_open else R.dimen.nav_rail_width)
-        }
+        val railWidth = resources.getDimensionPixelSize(if (open) R.dimen.nav_rail_width_open else R.dimen.nav_rail_width)
+        navRail.layoutParams = navRail.layoutParams.apply { width = railWidth }
+        navRail.background = if (open) railOpenBg else railClosedBg
         for (i in 0 until navRail.childCount) {
             navRail.getChildAt(i).findViewById<View>(R.id.nav_label)?.visibility = if (open) View.VISIBLE else View.GONE
         }
@@ -520,5 +532,10 @@ class MainActivity : FragmentActivity() {
 
     private fun updateTabStyle() {
         navSections.forEachIndexed { i, item -> item.isSelected = (i == activeTab) }
+    }
+
+    private companion object {
+        /** Opacidad de la barra en su borde izquierdo; se desvanece hacia la derecha. */
+        const val RAIL_ALPHA = 0.75f
     }
 }

@@ -11,14 +11,15 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <!-- Fragment content, a la derecha de la barra lateral PLEGADA (nav_rail_width). NOT
+        <!-- Fragment content, a todo el ancho: la barra lateral PLEGADA es transparente y va ENCIMA.
+             Cada sección deja su hueco (layout_marginStart="@dimen/nav_rail_width" en su raíz),
+             salvo el hero de Inicio, que se extiende por debajo de la barra (como Stremio). NOT
              focusable itself: with an empty/loading section the container would take the focus
              with no visible focus state (the menu keeps it instead). -->
         <FrameLayout
             android:id="@+id/fragment_container"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="@dimen/nav_rail_width"
             android:descendantFocusability="afterDescendants" />
 
         <!-- Oscurece el contenido mientras la barra está abierta (encima del contenido). -->
@@ -42,7 +43,6 @@
             android:layout_width="@dimen/nav_rail_width"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:background="@color/nav_rail_bg"
             android:paddingTop="@dimen/tv_safe_v"
             android:paddingBottom="@dimen/tv_safe_v">
 

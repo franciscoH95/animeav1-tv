@@ -6,7 +6,8 @@
 
     <!-- HERO fijo arriba (HomeBannerView). Con el foco en una fila enseña la tarjeta ENFOCADA (su
          backdrop, título completo, puntuación y sinopsis); con el foco en él, el carrusel de
-         recomendadas. Las filas se desplazan por debajo: no se mueve con el scroll. -->
+         recomendadas. Las filas se desplazan por debajo: no se mueve con el scroll. Va a todo el
+         ancho, también por debajo de la barra lateral. -->
     <com.animeav1.ui.home.HomeBannerView
         android:id="@+id/home_banner"
         android:layout_width="match_parent"
@@ -19,7 +20,11 @@
         android:id="@+id/home_scroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="@dimen/home_hero_height"
+        android:layout_marginStart="@dimen/nav_rail_width"
+        android:layout_marginTop="@dimen/home_hero_scroll_top"
+        android:paddingTop="@dimen/home_rows_fade"
+        android:requiresFadingEdge="vertical"
+        android:fadingEdgeLength="@dimen/home_rows_fade"
         android:clipToPadding="false"
         android:paddingBottom="@dimen/tv_safe_v"
         android:scrollbars="none">
@@ -141,6 +146,7 @@
          visible. Ahora lleva un botón que es, además, lo único que un usuario nuevo puede hacer. -->
     <LinearLayout
         android:id="@+id/home_empty"
+        android:layout_marginStart="@dimen/nav_rail_width"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"

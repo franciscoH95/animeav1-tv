@@ -1,19 +1,24 @@
 package com.animeav1.ui.home
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
+import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
 import coil.load
 import com.animeav1.R
 import com.animeav1.data.AnimeImages
 import com.animeav1.data.model.Series
+import com.animeav1.ui.SoftGradient
 import com.animeav1.viewmodel.BannerViewModel
 
 /**
@@ -24,7 +29,8 @@ import com.animeav1.viewmodel.BannerViewModel
  *   Netflix / Apple TV, y resuelve los títulos cortados de las tarjetas sin entrar a la ficha.
  * - **Recomendadas** ([setSlides]): con el foco EN el hero (ARRIBA desde la primera fila), el
  *   carrusel de [BannerViewModel]. IZQUIERDA/DERECHA cambian de diapositiva, CENTRO abre la ficha
- *   ([onOpen]) y sin foco avanza solo cada [AUTO_ADVANCE_MS] mientras no haya vista previa.
+ *   ([onOpen]) y avanza solo cada [AUTO_ADVANCE_MS] mientras no haya vista previa, también con el
+ *   foco en él; cambiar a mano reinicia la cuenta.
  *
  * ⚠️ **DERECHA se consume también en la última diapositiva**: si no, `FocusFinder` buscaría a un
  * lado del hero, que ocupa todo el ancho, y se llevaría el foco a una tarjeta de la fila de abajo.
@@ -61,13 +67,21 @@ class HomeBannerView @JvmOverloads constructor(
     private var slides: List<Series> = emptyList()
     private var index = 0
 
+    /** Texto que debe quedar puesto. Durante el fundido de salida aún no se ha aplicado: si llega
+     *  otra llamada a [render] mientras tanto (la ficha de la misma tarjeta), gana la última. */
+    private var pendingTitle = ""
+    private var pendingMeta = ""
+    private var pendingSynopsis = ""
+    private var swapping = false
+
     /** La vista previa que se está enseñando, o null si el hero está en modo recomendadas. */
     private var preview: Preview? = null
 
     val hasSlides: Boolean get() = slides.isNotEmpty()
 
     private val advance = Runnable {
-        if (preview == null && !hasFocus() && isShown && slides.size > 1) show((index + 1) % slides.size)
+        // También con el foco en el banner (como Stremio): IZQ/DER reinician la cuenta (show → schedule).
+        if (preview == null && isShown && slides.size > 1) show((index + 1) % slides.size)
         schedule()
     }
 
@@ -80,6 +94,11 @@ class HomeBannerView @JvmOverloads constructor(
         synopsis = findViewById(R.id.banner_synopsis)
         controls = findViewById(R.id.banner_controls)
         dots = findViewById(R.id.banner_dots)
+        val bg = ContextCompat.getColor(context, R.color.bg_dark)
+        findViewById<View>(R.id.banner_scrim).background =
+            SoftGradient.drawable(bg, SoftGradient.From.LEFT, maxAlpha = SCRIM_ALPHA, reach = SCRIM_REACH, hold = SCRIM_HOLD)
+        findViewById<View>(R.id.banner_bottom_fade).background =
+            SoftGradient.drawable(bg, SoftGradient.From.BOTTOM, maxAlpha = 1f)
         setBackgroundResource(R.drawable.banner_fallback)
         isFocusable = false
         isClickable = true
@@ -181,15 +200,15 @@ class HomeBannerView @JvmOverloads constructor(
         titleText: String, metaText: String, synopsisText: String,
         backdropUrl: String?, animate: Boolean, checkSharp: Boolean
     ) {
-        title.text = titleText
-        meta.text = metaText
-        synopsis.text = synopsisText
+        pendingTitle = titleText
+        pendingMeta = metaText
+        pendingSynopsis = synopsisText
         when {
             backdropUrl == null -> Unit
             backdropUrl.isBlank() -> backdrop.setImageDrawable(null)
             else -> backdrop.load(backdropUrl) {
                 BannerViewModel.bannerRequest(this)
-                crossfade(true)
+                crossfade(CROSSFADE_MS)
                 error(R.drawable.banner_fallback)
                 // ⚠️ Un backdrop chico (o la portada estirada) se ve pixelado a lo ancho de la TV:
                 // si no es nítido, se queda el degradado de fondo. Mismo criterio que la ficha.
@@ -198,10 +217,43 @@ class HomeBannerView @JvmOverloads constructor(
                 })
             }
         }
-        if (animate) {
-            info.alpha = 0f
-            info.animate().alpha(1f).setDuration(200).start()
+        when {
+            animate -> swapText()
+            // Se está fundiendo: el texto nuevo lo pone el final del fundido (ver pendingTitle).
+            swapping -> Unit
+            else -> applyText()
         }
+    }
+
+    private fun applyText() {
+        title.text = pendingTitle
+        meta.text = pendingMeta
+        synopsis.text = pendingSynopsis
+    }
+
+    /**
+     * Cambio de serie: el texto se va desvaneciendo y deslizando un poco a la izquierda, y el nuevo
+     * entra desde la derecha. Antes saltaba a transparente de golpe y volvía en 200 ms: era un
+     * parpadeo. Si llega otro cambio a mitad, `cancel()` corta este (sus endAction no corren) y se
+     * parte de donde esté, sin saltos.
+     */
+    private fun swapText() {
+        val d = resources.displayMetrics.density
+        swapping = true
+        info.animate().cancel()
+        info.animate()
+            .alpha(0f).translationX(-TEXT_SHIFT_DP * d)
+            .setDuration(TEXT_OUT_MS).setInterpolator(AccelerateInterpolator())
+            .withEndAction {
+                applyText()
+                swapping = false
+                info.translationX = TEXT_SHIFT_DP * d
+                info.animate()
+                    .alpha(1f).translationX(0f)
+                    .setDuration(TEXT_IN_MS).setInterpolator(DecelerateInterpolator(2f))
+                    .start()
+            }
+            .start()
     }
 
     /**
@@ -209,13 +261,15 @@ class HomeBannerView @JvmOverloads constructor(
      *
      * ⚠️ El carrusel lleva además "Ver ficha" y los puntos: con un título de dos líneas ("Steel Ball
      * Run: JoJo no Kimyou na Bouken") y tres de sinopsis, el bloque medía más que el hero y se
-     * cortaba por abajo. Ahí el título va a UNA línea (la ficha, a un CENTRO, lo tiene entero) y la
-     * sinopsis a dos. La vista previa no lleva controles y se queda con dos y tres: es justo la que
-     * existe para leer el título completo.
+     * cortaba por abajo. Ahí el título va a UNA línea (la ficha, a un CENTRO, lo tiene entero). La
+     * vista previa no lleva controles y se queda con dos: es justo la que existe para leer el título
+     * completo. Sinopsis a tres en los dos (el hero creció a `home_hero_height` 360dp). El bloque va
+     * pegado ABAJO (`gravity="bottom"`), así que lo que varía entre modos es dónde empieza, no dónde
+     * acaba.
      */
     private fun fitLines(withControls: Boolean) {
         val titleLines = if (withControls) 1 else 2
-        val synopsisLines = if (withControls) 2 else 3
+        val synopsisLines = 3
         if (title.maxLines != titleLines) title.maxLines = titleLines
         if (synopsis.maxLines != synopsisLines) {
             synopsis.minLines = synopsisLines
@@ -237,24 +291,48 @@ class HomeBannerView @JvmOverloads constructor(
         }
     }
 
+    /** El punto activo se estira y el anterior se encoge, animados (antes cambiaban de golpe). */
     private fun updateDots() {
         val d = resources.displayMetrics.density
         for (i in 0 until dots.childCount) {
             val dot = dots.getChildAt(i)
             val active = i == index
-            dot.alpha = if (active) 1f else 0.4f
-            dot.layoutParams = dot.layoutParams.apply {
-                width = ((if (active) DOT_ACTIVE_DP else DOT_DP) * d).toInt()
-            }
+            val target = ((if (active) DOT_ACTIVE_DP else DOT_DP) * d).toInt()
+            dot.animate().alpha(if (active) 1f else 0.4f).setDuration(DOT_MS).start()
+            (dot.getTag(R.id.banner_dots) as? ValueAnimator)?.cancel()
+            val from = dot.layoutParams.width
+            if (from == target) continue
+            dot.setTag(R.id.banner_dots, ValueAnimator.ofInt(from, target).apply {
+                duration = DOT_MS
+                interpolator = DecelerateInterpolator()
+                addUpdateListener { a ->
+                    dot.layoutParams = dot.layoutParams.apply { width = a.animatedValue as Int }
+                }
+                start()
+            })
         }
     }
 
     companion object {
         private const val AUTO_ADVANCE_MS = 8_000L
-        private const val INFO_FRACTION = 0.55f
+        private const val INFO_FRACTION = 0.6f
         private const val DOT_DP = 6
         private const val DOT_ACTIVE_DP = 20
         private const val DOT_GAP_DP = 6
+        private const val DOT_MS = 320L
+
+        /** Fundido del backdrop entre diapositivas (Coil; su valor por defecto, 100 ms, es un corte). */
+        private const val CROSSFADE_MS = 650
+        private const val TEXT_OUT_MS = 160L
+        private const val TEXT_IN_MS = 420L
+        private const val TEXT_SHIFT_DP = 14f
+
+        /** Degradado de la izquierda: más suave que el `banner_scrim` de la ficha, pero con una meseta
+         *  opaca bajo el texto (empieza en ~12 % del ancho y llega al 60 %): sobre un backdrop claro
+         *  la sinopsis gris dejaba de leerse. */
+        private const val SCRIM_ALPHA = 0.92f
+        private const val SCRIM_HOLD = 0.2f
+        private const val SCRIM_REACH = 0.95f
 
         /** "★ 8.7 · En emisión · TV Anime", saltándose lo que falte. Lo usan los dos modos. */
         fun metaLine(score: Double, status: String, category: String): String = buildList {
