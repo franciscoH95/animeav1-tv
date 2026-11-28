@@ -1243,6 +1243,24 @@ mal, que es lo que el uuid existe para evitar.
 
 ---
 
+## Icono y banner de TV
+
+Logo: una **«A» geométrica cuyo hueco interior es un botón de play** (AnimeAV1 + "ver"), en la
+paleta de la app (A en degradado `#D6CCFF`→`#7B6CF6`, play blanco, fondo `#3A2A86`→`#141018`).
+
+- `drawable-v26/ic_launcher.xml` es un **icono adaptativo** (`ic_launcher_background` +
+  `ic_launcher_foreground`, vectores con degradado). El primer plano escala a 0,76 para que las
+  puntas de la A queden dentro del círculo de 66 que recortan los launchers.
+- `drawable/ic_launcher.xml` es la variante para API < 26, con colores **planos**: los degradados
+  en un vector son de API 24 y por debajo la A no se pintaría.
+- ⚠️ **El banner (`tv_banner`) es un PNG generado**, no un vector: un vector de Android no puede
+  escribir texto y el banner de TV debe llevar el nombre de la app. Se rehace con
+  `python3 tools/icon/render_banner.py` (Pillow + Avenir Next de macOS), que escribe
+  `drawable-xhdpi` (640×360) y `drawable-xxxhdpi` (1280×720). La geometría del logo está
+  duplicada en el script y en `ic_launcher_foreground.xml`: si cambia, en los dos.
+- Al probar en el emulador, el launcher de TV **cachea el banner**: tras `adb install` sigue
+  enseñando el viejo hasta `adb shell am force-stop com.google.android.tvlauncher`.
+
 ## Presentación de arranque (`ui/IntroActivity`)
 
 Cortinilla de bienvenida: el rótulo **DON FAK / PRESENTS** con su locución, y de ahí al selector de
