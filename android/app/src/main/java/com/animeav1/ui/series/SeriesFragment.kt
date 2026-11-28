@@ -284,10 +284,13 @@ class SeriesFragment : Fragment() {
         view.findViewById<TextView>(R.id.series_synopsis).text = series.synopsis
         bindSynopsisMore(view, series)
 
-        val score = if (series.score > 0)
-            "★ %.1f  (${formatVotes(series.votes)} votos)".format(series.score)
-        else "Sin calificación"
-        view.findViewById<TextView>(R.id.series_score).text  = score
+        // Sin puntuación no se dice nada (como en Inicio): "Sin calificación" en color destacaba
+        // justo el dato que falta.
+        view.findViewById<TextView>(R.id.series_score).apply {
+            isVisible = series.score > 0
+            text = if (series.score > 0)
+                "★ %.1f  (${formatVotes(series.votes)} votos)".format(series.score) else ""
+        }
         // Estado · año · tipo con el MISMO estilo que los géneros: una sola línea de metadatos. Antes
         // el estado iba en una caja morada y los géneros en gris, dos lenguajes en la misma fila.
         view.findViewById<TextView>(R.id.series_status).text =
@@ -305,8 +308,10 @@ class SeriesFragment : Fragment() {
             localVm.toggleFavorite(slug, series.title, series.coverUrl, series.episodes.size, seriesYear, series.status, series.category)
         }
 
-        val header = "Episodios  ${series.episodes.size}" +
-            if (series.episodesCount > series.episodes.size) " / ${series.episodesCount}" else ""
+        // Una película (o un especial de un episodio) no tiene "episodios" que contar ni ordenar.
+        val header = if (series.episodes.size == 1 && series.episodesCount <= 1) "Episodio"
+            else "Episodios  ${series.episodes.size}" +
+                if (series.episodesCount > series.episodes.size) " / ${series.episodesCount}" else ""
         view.findViewById<TextView>(R.id.episodes_header).text = header
 
         episodesTotal = series.episodes.size
@@ -412,7 +417,7 @@ class SeriesFragment : Fragment() {
             // pasó con los chips en su día: no había forma de llegar al episodio 101 en adelante
             // (reproducido con One Piece). Desde el buscador se sigue bajando a chips o rejilla,
             // que se recablea en `renderEpisodes` según haya filtro.
-            val firstBelow = firstEpisodeControl(view)
+            val firstBelow = firstEpisodeControl(view, fallback = R.id.episodes_recycler)
             val below = if (truncated) R.id.btn_synopsis_more else firstBelow
             cont?.nextFocusDownId = below
             view.findViewById<View>(R.id.btn_favorite)?.nextFocusDownId = below
@@ -606,6 +611,8 @@ class SeriesFragment : Fragment() {
         // El buscador solo en series largas: con 12 episodios a la vista, escribir un número es más
         // trabajo que bajar a él, y el campo era una parada de foco más para nada.
         search.isVisible = series.episodes.size > EPISODES_PER_BLOCK
+        // Con un solo episodio (películas) ordenar no hace nada: era una parada de foco inútil.
+        sort.isVisible = series.episodes.size > 1
 
         updateSortLabel(sort)
         sort.setOnClickListener {
@@ -638,11 +645,16 @@ class SeriesFragment : Fragment() {
         }
     }
 
-    /** Primer control de la cabecera de episodios que existe ahora mismo (destino de ARRIBA/ABAJO). */
-    private fun firstEpisodeControl(view: View): Int = when {
+    /**
+     * Primer control de la cabecera de episodios que existe ahora mismo (destino de ARRIBA/ABAJO), o
+     * [fallback] si no hay ninguno (un solo episodio: ni rango, ni buscador, ni orden). ⚠️ Nunca el
+     * id de una vista GONE: la tecla se quedaría muerta.
+     */
+    private fun firstEpisodeControl(view: View, fallback: Int): Int = when {
         view.findViewById<View>(R.id.btn_ep_block)?.isVisible == true -> R.id.btn_ep_block
         view.findViewById<View>(R.id.ep_search)?.isVisible == true    -> R.id.ep_search
-        else                                                           -> R.id.btn_ep_sort
+        view.findViewById<View>(R.id.btn_ep_sort)?.isVisible == true  -> R.id.btn_ep_sort
+        else                                                           -> fallback
     }
 
     private fun updateSortLabel(sort: Button) {
@@ -751,7 +763,7 @@ class SeriesFragment : Fragment() {
             // portada. Sin esto, los chips también eran inalcanzables desde abajo.
             // Subir desde la primera fila lleva al selector de rango si lo hay y, si no, al
             // buscador. Sin decirlo, la cabecera entera era inalcanzable desde abajo.
-            upFocusId        = firstEpisodeControl(view)
+            upFocusId        = firstEpisodeControl(view, fallback = R.id.btn_continue)
         )
         val recycler = view.findViewById<RecyclerView>(R.id.episodes_recycler)
         recycler.layoutManager = GridLayoutManager(requireContext(), columns)
@@ -797,7 +809,8 @@ class SeriesFragment : Fragment() {
         // ⚠️ El total es el de la SERIE, no `episodeAdapter.itemCount`: con bloques ese es el del
         // bloque visible, así que One Piece con 700 vistos mostraba "✓ 700 / 100".
         val total   = episodesTotal
-        if (total > 0) {
+        // Con un solo episodio "✓ 0 / 1" no informa de nada: el tile ya dice si está visto.
+        if (total > 1) {
             counter.text = "✓ ${watched.size} / $total"
             counter.visibility = View.VISIBLE
         } else {

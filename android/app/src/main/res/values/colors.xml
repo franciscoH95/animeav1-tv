@@ -13,7 +13,6 @@
     <color name="accent_badge_bg">#557B6CF6</color>
     <color name="text_primary">#FFFFFFFF</color>
     <color name="text_secondary">#FFB0B0C0</color>
-    <color name="score_gold">#FFFFD700</color>
     <color name="placeholder_color">#FF1E1E1E</color>
     <!-- Fondo de la barra lateral: casi opaco, algo más claro que bg_dark para separarla. -->
     <color name="nav_rail_bg">#F2161618</color>

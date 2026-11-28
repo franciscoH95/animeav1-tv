@@ -2,6 +2,18 @@
 
 > Detalle movido desde `android/CLAUDE.md`. Léelo antes de tocar esta parte de la app.
 
+## Color y mayúsculas (coherencia)
+
+- **Un solo acento**: violeta (`accent` / `accent_light`) para lo interactivo y lo destacado
+  (puntuación, ✓ de visto, spinners); blanco y grises para los datos. Se quitaron el dorado de la
+  puntuación (`score_gold`), el verde del ✓ y el turquesa del spinner del reproductor (su tema no
+  heredaba de `Theme.AnimeAV1`; ahora sí). Un dato que FALTA no se pinta: sin puntuación no hay
+  "Sin calificación", como en Inicio.
+- **Botones y pestañas en minúscula normal** ("Agregar a lista", "Lunes"). El `Button` de AppCompat
+  pasa el texto a MAYÚSCULAS por defecto: lo apaga `Widget.AnimeAV1.Button` (en `buttonStyle` del
+  tema). Las **etiquetas** cortas (NUEVO, ACTIVO, SIGUIENTE, SERVIDORES, SUBTITULADO/DOBLADO) sí van
+  en mayúscula, escritas así en `strings.xml`.
+
 ## Convenciones de UI (las 3 grillas son iguales)
 
 Catálogo, Horario, Mi Lista y Búsqueda comparten la **grilla de pósters verticales, `GRID_COLUMNS`
@@ -168,6 +180,11 @@ tile se limpia (`dispose()` + `setImageDrawable(null)`) ANTES de pedir la nueva:
 reciclado se quedaba enseñando el fotograma del episodio anterior, que no se lee como "falta una
 imagen" sino como "la rejilla miente". El número va sobre un degradado y con sombra porque tiene que
 leerse igual en un fotograma blanco y en uno negro.
+
+**Un solo episodio (películas, especiales):** la cabecera dice "Episodio", sin botón de orden ni
+contador "✓ 0 / 1" (el tile ya dice si está visto). La sección NO se esconde entera: los botones de
+la portada bajan a `episodes_recycler`, y `firstEpisodeControl(view, fallback)` devuelve la rejilla
+(bajando) o "Reproducir" (subiendo) cuando no queda ningún control en la cabecera.
 
 **Cabecera de la sección: buscador de episodios y orden.** En una serie de 1175 capítulos, llegar al
 847 a saltos de bloque son muchas pulsaciones; escribirlo son tres. Y quien abre One Piece para ver

@@ -65,7 +65,7 @@
         android:layout_margin="6dp"
         android:background="@drawable/watched_badge_bg"
         android:text="✓"
-        android:textColor="#FF4CAF50"
+        android:textColor="@color/accent_light"
         android:textSize="16sp"
         android:textStyle="bold"
         android:gravity="center"

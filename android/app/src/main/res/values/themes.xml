@@ -7,9 +7,21 @@
         <item name="android:windowBackground">@color/bg_dark</item>
         <item name="android:textColorPrimary">@color/text_primary</item>
         <item name="android:textColorSecondary">@color/text_secondary</item>
+        <!-- Botones en minúscula normal ("Agregar a lista"), como el resto de la app. El Button de
+             AppCompat los pasa a MAYÚSCULAS por defecto, y salían mezclados con "Reproducir". Las
+             ETIQUETAS cortas (NUEVO, SIGUIENTE, SERVIDORES) sí van en mayúscula, escritas así. -->
+        <item name="buttonStyle">@style/Widget.AnimeAV1.Button</item>
+        <item name="android:buttonStyle">@style/Widget.AnimeAV1.Button</item>
     </style>
 
-    <style name="Theme.AnimeAV1.Player" parent="Theme.AppCompat.NoActionBar">
+    <style name="Widget.AnimeAV1.Button" parent="Widget.AppCompat.Button">
+        <item name="android:textAllCaps">false</item>
+        <item name="textAllCaps">false</item>
+    </style>
+
+    <!-- Hereda del tema de la app: con AppCompat a secas el acento era el turquesa por defecto y el
+         spinner de carga salía de un color que no aparece en ningún otro sitio. -->
+    <style name="Theme.AnimeAV1.Player" parent="Theme.AnimeAV1">
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowBackground">@android:color/black</item>
     </style>
