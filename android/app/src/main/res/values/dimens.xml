@@ -30,6 +30,9 @@
     <!-- Ancho de las tarjetas de las filas horizontales de Inicio. Lo comparten item_home_poster
          y el skeleton de view_home_row: si divergen, los huecos no caen donde caen las tarjetas. -->
     <dimen name="home_card_width">130dp</dimen>
+    <!-- Tarjeta horizontal de Continuar viendo: el fotograma en 16:9 (las dos van juntas). -->
+    <dimen name="continue_card_width">256dp</dimen>
+    <dimen name="continue_thumb_height">144dp</dimen>
     <!-- Alto del HERO de Inicio (fijo arriba; las filas se desplazan debajo). Con las tarjetas de
          Inicio cabe una fila entera debajo en una pantalla 16:9. -->
     <dimen name="home_hero_height">226dp</dimen>

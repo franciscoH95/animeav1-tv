@@ -152,7 +152,9 @@ class HomeFragment : Fragment() {
         )
         continueRecycler.layoutManager = RowLayoutManager(requireContext())
         continueRecycler.adapter = continueAdapter
-        continueRecycler.addItemDecoration(RowSpacing(10))
+        // Más hueco que en las filas de pósters: la tarjeta es horizontal y ancha, y al crecer un 10 %
+        // con el foco (≈13dp por lado) pisaba a la vecina con el hueco de 10dp.
+        continueRecycler.addItemDecoration(RowSpacing(20))
 
         viendoRecycler = view.findViewById(R.id.viendo_recycler)
         viendoAdapter = HomePosterAdapter { fav -> openSeries(fav) }

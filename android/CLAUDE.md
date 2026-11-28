@@ -1362,6 +1362,13 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
     Se recalcula al cambiar de perfil.
   - ⚠️ **DERECHA se consume también en la última diapositiva** (si no, `FocusFinder` bajaría a una
     fila); IZQUIERDA en la primera NO, para que `MainActivity` la lleve a la barra lateral.
+- ***Continuar viendo* en tarjetas HORIZONTALES** (`item_continue_card`, Netflix / Apple TV
+  "Siguiente"): el fotograma del episodio que toca en 16:9 (`AnimeImages.episodeThumbFromCover`; si
+  el CDN da 403, la portada recortada), la barra de lo visto sobre la imagen y debajo "Episodio N ·
+  quedan X min" (`ContinueText`, mitad pura con tests: redondea hacia arriba y no dice nada sin
+  duración). `continue_card_width`/`continue_thumb_height` van juntas (16:9). La miniatura del CDN
+  mide 220×124, así que se ve suave: no hay versión mayor. Hueco de 20dp entre tarjetas (no 10):
+  al crecer con el foco una tarjeta tan ancha pisaba a la vecina.
 - **Quitar de *Continuar viendo*: mantener pulsado** sobre la tarjeta (mismo gesto que la rejilla de
   episodios de la ficha, que es donde la app ya esconde la acción secundaria de una tarjeta).
   Pregunta antes, porque **borra el punto de reanudación** y el gesto es hermano del que abre la

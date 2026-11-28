@@ -9,9 +9,11 @@ import android.widget.TextView
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
+import coil.dispose
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.data.AnimeImages
 import com.animeav1.ui.showFullTitleWhileFocused
 import com.animeav1.ui.resetFullTitle
 import com.animeav1.data.local.ContinueItem
@@ -55,16 +57,26 @@ class ContinueAdapter(
     override fun onBindViewHolder(holder: VH, position: Int) {
         holder.title.resetFullTitle()
         val item = getItem(position)
-        holder.cover.load(item.coverUrl) {
+        // El fotograma del episodio que toca; si el CDN no lo tiene (403), la portada recortada.
+        // ⚠️ dispose + null antes de cargar: el ViewHolder reciclado enseñaría el de otra serie.
+        holder.cover.dispose()
+        holder.cover.setImageDrawable(null)
+        val thumb = AnimeImages.episodeThumbFromCover(item.coverUrl, item.episodeNumber)
+        holder.cover.load(thumb.ifBlank { item.coverUrl }) {
             crossfade(true)
-            placeholder(R.drawable.placeholder_poster)
-            error(R.drawable.placeholder_poster)
             transformations(RoundedCornersTransformation(8f))
+            listener(onError = { _, _ ->
+                if (thumb.isNotBlank()) holder.cover.load(item.coverUrl) {
+                    transformations(RoundedCornersTransformation(8f))
+                }
+            })
         }
         holder.title.text = item.title
-        holder.ep.text = "Episodio ${item.episodeNumber}"
-        holder.progress.progress =
-            if (item.durationMs > 0) ((item.positionMs * 100) / item.durationMs).toInt().coerceIn(0, 100) else 0
+        val ctx = holder.root.context
+        holder.ep.text = ContinueText.minutesLeft(item.positionMs, item.durationMs)
+            ?.let { ctx.getString(R.string.continue_ep_left, item.episodeNumber, it) }
+            ?: ctx.getString(R.string.continue_ep, item.episodeNumber)
+        holder.progress.progress = ContinueText.percent(item.positionMs, item.durationMs)
     }
 
     companion object {

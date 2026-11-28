@@ -1,23 +1,37 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Tarjeta de "Continuar viendo", HORIZONTAL (Netflix, Apple TV "Siguiente"): el fotograma del
+  episodio que toca en 16:9 —lo identifica de un vistazo, al contrario que el póster de la serie—,
+  la barra de lo visto sobre la imagen y debajo "Episodio N · quedan X min".
+  ⚠️ `continue_card_width` y `continue_thumb_height` van juntas (16:9). La miniatura del CDN mide
+  220×124, así que se ve suave: no hay versión mayor (ver AnimeImages).
+-->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="130dp"
+    android:layout_width="@dimen/continue_card_width"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:focusable="true"
-    android:clickable="true"
+    android:padding="4dp"
     android:background="@drawable/card_focus_bg"
-    android:padding="4dp">
+    android:focusable="true"
+    android:focusableInTouchMode="true"
+    android:clickable="true">
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="@dimen/poster_card_height">
+        android:layout_height="@dimen/continue_thumb_height">
 
         <ImageView
             android:id="@+id/continue_cover"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:scaleType="centerCrop"
+            android:background="#14FFFFFF"
             android:contentDescription="@null" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/gradient_overlay" />
 
         <ProgressBar
             android:id="@+id/continue_progress"
@@ -27,29 +41,29 @@
             android:layout_gravity="bottom"
             android:max="100"
             android:progressTint="@color/accent"
-            android:progressBackgroundTint="#66000000" />
+            android:progressBackgroundTint="#55FFFFFF" />
     </FrameLayout>
 
     <TextView
         android:id="@+id/continue_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:textColor="#DDDDDD"
-        android:textSize="13sp"
-        android:maxLines="1"
-        android:ellipsize="end"
         android:paddingTop="6dp"
-        android:paddingStart="2dp"
-        android:paddingEnd="2dp" />
+        android:paddingHorizontal="2dp"
+        android:textColor="#DDDDDD"
+        android:textSize="14sp"
+        android:minLines="1"
+        android:maxLines="1"
+        android:ellipsize="end" />
 
     <TextView
         android:id="@+id/continue_ep"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:paddingHorizontal="2dp"
+        android:paddingBottom="2dp"
         android:textColor="@color/text_secondary"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:maxLines="1"
-        android:paddingStart="2dp"
-        android:paddingTop="1dp" />
-
+        android:ellipsize="end" />
 </LinearLayout>
