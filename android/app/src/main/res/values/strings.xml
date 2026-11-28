@@ -101,6 +101,10 @@
     <string name="search_results_count">%1$d resultados</string>
     <string name="settings">Ajustes</string>
     <string name="hero_open">Ver ficha</string>
+    <string name="cta_play">Reproducir</string>
+    <string name="cta_continue">Continuar · Ep %1$d</string>
+    <string name="cta_resume">Reanudar · Ep %1$d · quedan %2$d min</string>
+    <string name="cta_rewatch">Volver a ver</string>
     <string name="continue_ep">Episodio %1$d</string>
     <string name="continue_ep_left">Episodio %1$d · quedan %2$d min</string>
     <string name="hero_episode">Continuar · Episodio %1$d</string>

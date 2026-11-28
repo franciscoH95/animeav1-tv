@@ -51,10 +51,13 @@
          ⚠️ `series_poster_overlap` es NEGATIVO: es lo que hace que la portada monte sobre el borde
          inferior del banner. Va emparejado con `series_banner_height` y con `series_info_top`, que
          baja el bloque de texto para que arranque por debajo del banner en vez de sobre él. -->
-    <dimen name="series_banner_height">200dp</dimen>
-    <dimen name="series_poster_overlap">-64dp</dimen>
+    <dimen name="series_banner_height">300dp</dimen>
+    <!-- Con backdrop nítido no hay portada, y el título y los botones quedan ENCIMA de la imagen
+         (a 130dp de su borde superior); sin él, la portada monta sobre el banner como antes. -->
+    <dimen name="series_poster_overlap">-170dp</dimen>
     <dimen name="series_poster_width">136dp</dimen>
     <dimen name="series_poster_height">204dp</dimen>
     <dimen name="series_info_top">48dp</dimen>
+    <dimen name="series_info_start">24dp</dimen>
     <dimen name="series_section_gap">20dp</dimen>
 </resources>

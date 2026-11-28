@@ -1632,6 +1632,15 @@ vacíos con icono `ic_empty` centrados en un FrameLayout. **La ficha va en TRES 
 relacionadas, dentro de un `SectionScrollView` — el mismo scroll de Inicio, que **ancla arriba la
 sección enfocada** en vez de desplazar lo mínimo. Sustituye al diseño de dos columnas (panel
 izquierdo + rejilla derecha).
+- **Hero a pantalla completa** (al estilo Netflix): banner de `series_banner_height` (300dp) con
+  `banner_scrim` a la izquierda, y el título (32sp), los metadatos y los botones van ENCIMA de la
+  imagen. ⚠️ **Sin portada cuando hay backdrop nítido** (`showPoster`, decidido en el listener de
+  Coil): la imagen ya identifica la serie. Sin backdrop (muchas series recientes) la portada vuelve
+  y el bloque de texto recupera sus márgenes, para que sobre el degradado se sepa qué serie es.
+- **Botón principal** (`SeriesCta`, mitad pura con tests): dice exactamente qué pasa al pulsarlo —
+  "Reproducir", "Continuar · Ep 5", **"Reanudar · Ep 5 · quedan 12 min"** si ese episodio está a
+  medias, o "Volver a ver"—. Los minutos salen de `progressMs` (posición y duración en ms del
+  `episode_progress` de la serie), y el botón se recalcula cuando cambia el progreso.
 - **Sección 1**: banner a lo ancho con degradado hacia el fondo, la **portada montada sobre su borde
   inferior** (`series_poster_overlap` es un margen NEGATIVO, emparejado con `series_banner_height` y
   `series_info_top`), y al lado título, puntuación+estado+géneros **en una sola fila**, próximo

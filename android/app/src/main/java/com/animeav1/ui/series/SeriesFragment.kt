@@ -73,6 +73,9 @@ class SeriesFragment : Fragment() {
      * barras de progreso desaparecían para el resto de la sesión en cuanto se tocaba un chip.
      */
     private var progressMap: Map<Int, Float> = emptyMap()
+
+    /** Punto de reanudación por episodio (posición, duración) en ms: lo usa el botón principal. */
+    private var progressMs: Map<Int, Pair<Long, Long>> = emptyMap()
     private var episodesTotal = 0
 
     /** Alto máximo del panel de sinopsis. Por encima, el texto se recorre con el D-pad. */
@@ -202,7 +205,10 @@ class SeriesFragment : Fragment() {
                     localVm.repo.progressForSeries(slug).collectLatest { rows ->
                         progressMap = rows.filter { it.durationMs > 0L }
                             .associate { it.episodeNumber to (it.positionMs.toFloat() / it.durationMs) }
+                        progressMs = rows.associate { it.episodeNumber to (it.positionMs to it.durationMs) }
                         episodeAdapter?.updateProgress(progressMap)
+                        // El botón principal dice "quedan X min": se recalcula al cambiar el progreso.
+                        currentSeries?.let { updateContinueButton(view, it, localVm.watchedEpisodes.value) }
                     }
                 }
                 launch {
@@ -250,11 +256,14 @@ class SeriesFragment : Fragment() {
             size(Size(Dimension(AnimeImages.BANNER_DECODE_WIDTH_PX), Dimension.Undefined))
             precision(Precision.INEXACT)
             error(R.drawable.banner_fallback)
-            listener(onSuccess = { _, result ->
-                if (!AnimeImages.isSharpBanner(result.drawable.intrinsicWidth)) {
-                    backdrop.setImageResource(R.drawable.banner_fallback)
-                }
-            })
+            listener(
+                onSuccess = { _, result ->
+                    val sharp = AnimeImages.isSharpBanner(result.drawable.intrinsicWidth)
+                    if (!sharp) backdrop.setImageResource(R.drawable.banner_fallback)
+                    showPoster(view, !sharp)
+                },
+                onError = { _, _ -> showPoster(view, true) }
+            )
         }
         view.findViewById<ImageView>(R.id.series_poster).load(series.coverUrl) {
             crossfade(true)
@@ -501,18 +510,32 @@ class SeriesFragment : Fragment() {
     }
 
     /** Points the "Continuar" button at the first unwatched episode (or rewatch from the start). */
+    /**
+     * Con un backdrop nítido manda la imagen, como en Netflix: sin portada, y el texto ocupa su sitio
+     * encima del banner. Sin backdrop (muchas series recientes no lo tienen) la portada sigue: es lo
+     * único que identifica la serie sobre el degradado.
+     */
+    private fun showPoster(view: View, show: Boolean) {
+        view.findViewById<View>(R.id.series_poster)?.isVisible = show
+        val info = view.findViewById<View>(R.id.series_info) ?: return
+        val lp = info.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        lp.marginStart = if (show) resources.getDimensionPixelSize(R.dimen.series_info_start) else 0
+        lp.topMargin = if (show) resources.getDimensionPixelSize(R.dimen.series_info_top) else 0
+        info.layoutParams = lp
+    }
+
     private fun updateContinueButton(view: View, series: Series, watched: Set<Int>) {
         val btn = view.findViewById<Button>(R.id.btn_continue) ?: return
-        if (series.episodes.isEmpty()) { btn.visibility = View.GONE; return }
-        val firstUnwatched = series.episodes.firstOrNull { it.number !in watched }
-        val nextEp = firstUnwatched?.number ?: series.episodes.first().number
+        val cta = SeriesCta.of(series.episodes.map { it.number }.sorted(), watched, progressMs)
+        if (cta == null) { btn.visibility = View.GONE; return }
         btn.visibility = View.VISIBLE
-        btn.text = when {
-            watched.isEmpty()      -> "Reproducir"
-            firstUnwatched == null -> "Volver a ver"
-            else                   -> "Continuar · Ep $nextEp"
+        btn.text = when (cta) {
+            is SeriesCta.Play     -> getString(R.string.cta_play)
+            is SeriesCta.Continue -> getString(R.string.cta_continue, cta.episode)
+            is SeriesCta.Resume   -> getString(R.string.cta_resume, cta.episode, cta.minutesLeft)
+            is SeriesCta.Rewatch  -> getString(R.string.cta_rewatch)
         }
-        btn.setOnClickListener { launchPlayer(series, nextEp) }
+        btn.setOnClickListener { launchPlayer(series, cta.episode) }
     }
 
     private fun showWatchedDialog(ep: EpisodeRef) {
