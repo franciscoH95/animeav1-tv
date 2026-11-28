@@ -73,5 +73,17 @@ object AnimeImages {
         return "$CDN/screenshots/$id/$episodeNumber.jpg"
     }
 
+    /**
+     * El backdrop cuando solo se tiene la portada: misma convención que [episodeThumbFromCover]. Lo
+     * usa la pantalla de carga del reproductor, que desde *Continuar viendo* solo recibe la portada
+     * y la estiraba a pantalla completa. Que el CDN lo tenga (y nítido) lo decide quien lo carga.
+     *
+     * @return la URL, o `""` si [coverUrl] no es una portada de este CDN.
+     */
+    fun backdropFromCover(coverUrl: String): String {
+        val id = COVER_ID.find(coverUrl)?.groupValues?.get(1) ?: return ""
+        return backdrop(id.toInt())
+    }
+
     private val COVER_ID = Regex("""/covers/(\d+)\.jpg""")
 }

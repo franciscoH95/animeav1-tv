@@ -40,6 +40,7 @@ import androidx.core.content.ContextCompat
 import coil.load
 import com.animeav1.AnimeApp
 import com.animeav1.R
+import com.animeav1.viewmodel.BannerViewModel
 import com.animeav1.data.AnimeImages
 import com.animeav1.data.AnimeRepository
 import com.animeav1.data.ByseParser
@@ -351,9 +352,27 @@ class PlayerActivity : FragmentActivity() {
     }
 
     private fun setupEpisodeInfo() {
-        val imageUrl = backdropUrl.ifBlank { coverUrl }
-        if (imageUrl.isNotBlank()) {
-            findViewById<ImageView>(R.id.ep_backdrop).load(imageUrl) { crossfade(true) }
+        // Fondo: el backdrop de la serie, y SOLO si es nítido (como la ficha). ⚠️ No la portada:
+        // desde *Continuar viendo* `backdropUrl` llega con la portada vertical, que estirada a
+        // pantalla completa se veía borrosa. Si el extra no es un backdrop se deduce de la portada.
+        val backdrop = findViewById<ImageView>(R.id.ep_backdrop)
+        val backdropSrc = backdropUrl.takeIf { "/backdrops/" in it } ?: AnimeImages.backdropFromCover(coverUrl)
+        if (backdropSrc.isNotBlank()) {
+            backdrop.load(backdropSrc) {
+                BannerViewModel.bannerRequest(this)
+                crossfade(true)
+                listener(onSuccess = { _, result ->
+                    if (!AnimeImages.isSharpBanner(result.drawable.intrinsicWidth)) backdrop.setImageDrawable(null)
+                })
+            }
+        }
+        val thumb = findViewById<ImageView>(R.id.ep_thumb_card)
+        thumb.clipToOutline = true   // las esquinas del fondo; el atributo XML es de API 31
+        val thumbUrl = AnimeImages.episodeThumbFromCover(coverUrl, number)
+        if (thumbUrl.isBlank()) thumb.visibility = View.GONE
+        else thumb.load(thumbUrl) {
+            crossfade(true)
+            listener(onError = { _, _ -> thumb.visibility = View.GONE })
         }
         findViewById<TextView>(R.id.ep_badge).text = "EP $number"
         findViewById<TextView>(R.id.ep_series_title).text = title

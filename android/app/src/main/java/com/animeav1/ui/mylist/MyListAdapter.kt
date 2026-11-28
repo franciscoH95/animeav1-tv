@@ -11,6 +11,8 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.ui.showFullTitleWhileFocused
+import com.animeav1.ui.resetFullTitle
 import com.animeav1.data.MediaType
 import com.animeav1.data.local.FavoriteSeries
 
@@ -39,6 +41,7 @@ class MyListAdapter(
                 if (pos != RecyclerView.NO_POSITION) onClick(getItem(pos))
             }
             root.setOnFocusChangeListener { v, focused ->
+                title.showFullTitleWhileFocused(focused)
                 v.animate()
                     .scaleX(if (focused) 1.10f else 1f)
                     .scaleY(if (focused) 1.10f else 1f)
@@ -61,6 +64,7 @@ class MyListAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
+        holder.title.resetFullTitle()
         val item = getItem(position)
         holder.title.text = item.title
         holder.cover.load(item.coverUrl) {

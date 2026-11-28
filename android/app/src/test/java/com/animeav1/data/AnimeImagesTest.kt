@@ -48,4 +48,16 @@ class AnimeImagesTest {
         assertEquals("", AnimeImages.episodeThumbFromCover("https://otro.sitio/imagen.jpg", 1))
         assertEquals("", AnimeImages.episodeThumbFromCover("https://cdn.animeav1.com/backdrops/197.jpg", 1))
     }
+
+    @Test fun `el backdrop se deduce de la portada`() {
+        assertEquals(
+            "https://cdn.animeav1.com/backdrops/1280.jpg",
+            AnimeImages.backdropFromCover("https://cdn.animeav1.com/covers/1280.jpg")
+        )
+    }
+
+    @Test fun `sin portada del CDN no hay backdrop que deducir`() {
+        assertEquals("", AnimeImages.backdropFromCover(""))
+        assertEquals("", AnimeImages.backdropFromCover("https://otro.cdn/imagen.jpg"))
+    }
 }

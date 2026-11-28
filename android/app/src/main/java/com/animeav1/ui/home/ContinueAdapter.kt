@@ -12,6 +12,8 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.ui.showFullTitleWhileFocused
+import com.animeav1.ui.resetFullTitle
 import com.animeav1.data.local.ContinueItem
 
 class ContinueAdapter(
@@ -38,6 +40,7 @@ class ContinueAdapter(
                 true
             }
             root.setOnFocusChangeListener { v, focused ->
+                title.showFullTitleWhileFocused(focused)
                 v.animate().scaleX(if (focused) 1.10f else 1f)
                            .scaleY(if (focused) 1.10f else 1f)
                            .translationZ(if (focused) 8f else 0f)
@@ -50,6 +53,7 @@ class ContinueAdapter(
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_continue_card, parent, false))
 
     override fun onBindViewHolder(holder: VH, position: Int) {
+        holder.title.resetFullTitle()
         val item = getItem(position)
         holder.cover.load(item.coverUrl) {
             crossfade(true)

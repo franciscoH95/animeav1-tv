@@ -81,8 +81,11 @@ class MainActivity : FragmentActivity() {
         actionSearch.setOnClickListener {
             startActivity(Intent(this, SearchActivity::class.java))
         }
-        // El avatar abre los AJUSTES del perfil (perfiles + copia), no directamente la gestión: es la
-        // única entrada a la copia de seguridad desde que salió de la cabecera de Mi Lista.
+        // El engranaje y el avatar abren los mismos AJUSTES del perfil (perfiles, copia,
+        // actualizaciones). El engranaje existe porque nada decía que el avatar abriera ajustes.
+        findViewById<View>(R.id.action_settings).setOnClickListener {
+            startActivity(Intent(this, ProfileSettingsActivity::class.java))
+        }
         actionProfile.setOnClickListener {
             startActivity(Intent(this, ProfileSettingsActivity::class.java))
         }

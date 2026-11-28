@@ -17,12 +17,13 @@ Entrega: commits por bloque en la rama; merge/push/release los decide el usuario
 - T2 S2 inline — hecho: RelativeDate.isToday (3 tests RED→GREEN), "Hoy" INVISIBLE (emulador)
 - T3 S3+S4 inline — hecho: tab_background foco=relleno/activa=subrayado; subtab_background (emulador)
 - T4 S5 inline — hecho: sin VOLVER, orden con palabras, buscador >50, metadatos en una línea; cadena de foco comprobada (emulador)
-- T5 S6 inline — pendiente
-- T6 S7 inline — pendiente
-- T7 S8 inline — pendiente
-- T8 S9 inline — pendiente
+- T5 S6 inline — hecho: "Populares ahora" con búsqueda vacía; ENTER/🔍 cierra el teclado y enfoca el primer resultado (emulador)
+- T6 S7 inline — hecho: AnimeImages.backdropFromCover (2 tests RED→GREEN); fondo oscuro o backdrop nítido + fotograma del episodio (emulador)
+- T7 S8 inline — hecho: engranaje action_settings en la barra (emulador)
+- T8 S9 inline — hecho: ui/CardTitle.kt en 7 adapters; desplazamiento sin cambiar altura (emulador)
 
 ## Log
 - L1 (2026-11-28) "sigue con los puntos 9 al 17 de la auditoría"
 - L2 Rutas: todo inline (cambios pequeños e independientes de UI, ninguno con razón de writer). Sin tests unitarios posibles salvo lógica pura; verificación en emulador.
 - L3 T1–T4 verificados en el emulador; commit del bloque 1.
+- L4 T5–T8 verificados en el emulador; commit del bloque 2. Suite: 208 tests, lint y build OK. Feature cerrada a falta de merge/push/release (decisión del usuario).

@@ -89,7 +89,7 @@ ui/
   update/               UpdateActivity ("Hay una versión nueva" → descarga → instala)
 AnimeApp.kt             Application; AnimeRepository.init(); appScope (ver más abajo)
 
-app/src/test/            tests JVM puros (JUnit4), 203 en total. Fixtures REALES capturados del
+app/src/test/            tests JVM puros (JUnit4), 208 en total. Fixtures REALES capturados del
                          sitio en test/resources/: catalogo__data.json, mp4upload-embed.html,
                          episodio__data.json (dandadan ep.1 — el único con SUB *y* DUB; captura
                          del 2026-09-24, ya con Voe y Byse) y las dos páginas de Voe
@@ -674,7 +674,11 @@ lleva el `EmbedServer` entero. Si añades comparaciones por nombre, vuelves a me
   (se probó y se quitó); los controles tapan la franja inferior del fotograma y no hay forma de
   apartar de ahí un texto que es parte de la imagen. Lo que se hizo: el bloque inferior es más
   compacto (botones de 46/58 dp, menos relleno), su degradado más suave (65 %) y se oculta a los 3 s.
-- **Un solo loader:** `show_buffering="never" (el spinner de media3 traspasaba el scrim y se veían dos);
+- **Pantalla de carga:** fondo = el BACKDROP de la serie y solo si es nítido (si `backdropUrl` no es
+  un backdrop —desde *Continuar viendo* llega la portada— se deduce con `AnimeImages.backdropFromCover`);
+  si no, fondo oscuro. Encima, el fotograma del episodio en una tarjeta 16:9 junto a "EP N". Antes
+  estiraba la portada vertical a pantalla completa, borrosa.
+- **Un solo loader:** `show_buffering="never"` (el spinner de media3 traspasaba el scrim y se veían dos);
   `loading_overlay` (carga inicial) y `buffering_spinner` (re-buffering) nunca coexisten.
 - **⚠️ El reproductor NO toca los DAOs.** Todo el estado local pasa por `LocalRepository` (`private val
   local by lazy { LocalRepository(AppDatabase.get(applicationContext)) }`). Antes reimplementaba aquí la
@@ -1442,6 +1446,21 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
 tab hay que actualizar **todos** los arrays/índices: `tabTags`, `lastFocus[]`, `isTabButton`,
 `activeTabButton`, `newFragment`, `updateTabStyle`.
 
+**Jerarquía de pestañas** (`tab_background` / `subtab_background`): en la barra principal el FOCO
+va con relleno de acento y la pestaña ACTIVA sin foco solo con un subrayado; el segundo nivel (días
+del Horario, sub-listas de Mi Lista) es más ligero —foco con aro fino, activa con texto en acento y
+subrayado fino—. Antes la activa iba siempre rellena y competía con el foco, y los dos niveles eran
+las mismas píldoras moradas. El subrayado es un trazo con los otros lados fuera (insets negativos):
+`gravity` en layer-list es de API 23.
+
+**Ajustes visibles:** un engranaje (`action_settings`) entre BUSCAR y el avatar abre lo mismo que el
+avatar (perfiles, copia, actualizaciones): nada decía que el avatar abriera ajustes.
+
+**Título completo al enfocar** (`ui/CardTitle.kt`, `showFullTitleWhileFocused`, en los 7 adapters de
+tarjeta con título): si el título se cortó, pasa a una línea que se desplaza y vuelve al perder el
+foco. ⚠️ Se fija la ALTURA antes de pasar a una línea, o la tarjeta encogería y la fila saltaría.
+El catálogo no trae el título en español (`aka` solo está en la ficha), por eso no se usa ese.
+
 **Acciones globales de la barra** (a la derecha del hueco flexible, fuera de `tabTags`/`lastFocus[]`/
 `isTabButton`): **BUSCAR**, el **avatar** del perfil activo y el **reloj**. El reloj es un `TextClock`
 —una TV no tiene barra de estado, así que la hora no estaba en ninguna parte del sistema—: se
@@ -1462,7 +1481,10 @@ círculo, que es lo que pinta `ProfileAvatars`).
 eso, DERECHA no encontraba nada a la derecha —el reloj no es focusable— y `FocusFinder` se llevaba el
 foco ABAJO, a una tarjeta del contenido; una pulsación hacia la derecha acababa fuera de la barra.
 La búsqueda es una pantalla aparte:
-`ui/browse/SearchActivity` (campo grande + búsqueda en vivo con debounce, reutiliza
+`ui/browse/SearchActivity` (campo grande + búsqueda en vivo con debounce; **con la búsqueda vacía
+enseña "Populares ahora"** —`order=popular`, pedido aparte del `vm` para no mezclarse con la
+paginación— en vez de una pantalla en blanco; ⚠️ la tecla 🔍/ENTER del teclado lo CIERRA y lleva el
+foco al primer resultado: el teclado tapa media pantalla y se come el D-pad; reutiliza
 `CatalogAnimeAdapter`/`BrowseViewModel`), y se llega **solo desde la barra global** (botón BUSCAR,
 junto al avatar). El Catálogo ya **no** tiene barra de búsqueda propia: era un lanzador duplicado de
 lo que ya se puede hacer desde cualquier pestaña, y su cabecera ahora es como la del resto de
@@ -1570,8 +1592,9 @@ izquierdo + rejilla derecha).
   episodio, las acciones y la sinopsis.
   ⚠️ Las acciones (Reproducir / lista / favorito) van **antes** de la sinopsis, no al final del
   bloque: puestas detrás de un texto de varias líneas se caían por debajo del borde de la pantalla
-  (medido en la primera versión: no se veían sin hacer scroll). "← Volver" va suelto sobre el banner
-  para no competir con "Reproducir", que es lo que el usuario viene a pulsar.
+  (medido en la primera versión: no se veían sin hacer scroll). **Ya no hay botón "← Volver"**: en
+  una TV para eso está BACK, y era la primera parada del foco. Estado · año · tipo van con el MISMO
+  estilo que los géneros (gris, una sola línea de metadatos); el estado iba en una caja morada.
   ⚠️ La sección se queda **por debajo de la altura de pantalla a propósito**, para que asome la
   cabecera "Episodios N": si la primera pantalla se llena entera, en una TV nadie sabe que ABAJO
   lleva a alguna parte.
@@ -1621,7 +1644,7 @@ mando—, y debajo aparece **"Leer sinopsis completa"**, que abre un panel propi
 ⚠️ El botón sale **solo si el texto se ha cortado de verdad**, y eso se le pregunta al `Layout` del
 TextView (`getEllipsisCount` de la última línea) en un `post`, no contando caracteres: lo que cabe
 depende del ancho, del cuerpo de letra y de dónde parta cada palabra.
-⚠️ Por eso el `nextFocus` de `btn_back` y `btn_continue` se **recablea en código** según esté o no:
+⚠️ Por eso el `nextFocus` de las acciones se **recablea en código** según esté o no:
 dejarlo fijo en el XML apuntando a una vista `gone` deja la tecla muerta (`requestFocus` falla en lo
 invisible), el mismo error que ya costó caro en la rejilla.
 ⚠️ El panel es un overlay propio y **saca la ficha de la búsqueda de foco**
@@ -1718,8 +1741,12 @@ lo último no quiere empezar por el episodio 1.
 - ⚠️ El **OK del teclado lo cierra** (misma lección que el editor de perfil): mientras está puesto se
   come el D-pad y no se llega ni a los chips ni a la rejilla.
 - ⚠️ **La cadena de foco cambió**: lo primero que hay debajo de la portada ya no es la rejilla ni los
-  chips, es el buscador (`firstBelow = R.id.ep_search`), y de ahí se baja a chips o a rejilla según
-  haya filtro — se recablea en `renderEpisodes`. Apuntando la portada directamente a los tiles, el
+  chips, es la cabecera (`firstEpisodeControl`: el selector de rango si lo hay, si no el buscador,
+  si no el botón de orden), y de ahí se baja a la rejilla — se recablea en `renderEpisodes`.
+  ⚠️ **El buscador solo existe por encima de `EPISODES_PER_BLOCK` (50)**: con 12 episodios a la
+  vista, escribir un número es más trabajo que bajar a él. Por eso IZQ/DER de la cabecera también
+  se recablean en código, saltándose lo que no esté. El botón de orden dice el orden actual con
+  palabras ("Más antiguos primero" / "Más recientes primero"; "↑1 → N" no se entendía). Apuntando la portada directamente a los tiles, el
   buscador y el botón de orden serían inalcanzables bajando, que es exactamente lo que ya pasó una
   vez con los chips.
 - Un único `renderEpisodes` decide qué se ve a partir del estado (orden, filtro, bloque), en vez de
@@ -1812,8 +1839,11 @@ recortar por el borde del RecyclerView.
 - **Catálogo y Búsqueda** (`item_catalog_anime`): título, y el **tipo como distintivo sobre el
   póster SOLO si no es "TV Anime"** (`MediaType.badgeFor`). Casi todo el catálogo es "TV Anime", así
   que una línea de tipo en cada tarjeta era ruido; Película / OVA / Especial sí se marcan.
-- **Mi Lista** (`item_mylist_card`): título + **año · estado · tipo** + badge "▶ vistos/total" en la portada.
-- **Horario** (`item_schedule_card`): título + **tipo** + fecha + badge "▶ Ep N" (último episodio) en la portada.
+- **Mi Lista** (`item_mylist_card`): título + **año · estado** en UNA línea (el tipo solo si no es
+  "TV Anime", `MediaType.badgeFor`: con él siempre se partía en tres líneas) + badge "▶ vistos/total".
+- **Horario** (`item_schedule_card`): título + **tipo** + fecha relativa + badge "▶ Ep N". "Hoy" NO se
+  escribe (`RelativeDate.isToday`; la pestaña del día ya lo dice) y la línea queda INVISIBLE, no
+  GONE: en un mismo día conviven las de hoy y las que aún no han salido ("hace 7 días").
 
 Iconos: vectoriales Material en `res/drawable/ic_*.xml` — reproductor (play/pause/skip/replay_10/forward_10/
 dns/check_circle) sobre `icon_button_bg`, tabs y cabeceras (`ic_catalog`/`ic_schedule`/`ic_list`) y el corazón

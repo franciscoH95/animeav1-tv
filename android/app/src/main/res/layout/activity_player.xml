@@ -27,11 +27,14 @@
         android:contentDescription="@string/cd_buffering"
         android:visibility="gone" />
 
-    <!-- Loading / status overlay (episode backdrop + spinner) -->
+    <!-- Loading / status overlay (episode backdrop + spinner). ⚠️ El fondo es el BACKDROP de la
+         serie y solo si es nítido; si no, queda oscuro. Antes, desde Continuar viendo llegaba la
+         portada vertical y se estiraba a pantalla completa, borrosa. -->
     <FrameLayout
         android:id="@+id/loading_overlay"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="match_parent"
+        android:background="@color/bg_dark">
 
         <ImageView
             android:id="@+id/ep_backdrop"
@@ -52,6 +55,17 @@
             android:layout_gravity="bottom|start"
             android:orientation="vertical"
             android:padding="40dp">
+
+            <!-- Fotograma del episodio que se está cargando: se reconoce de un vistazo qué va a
+                 sonar. Se esconde si el CDN no lo tiene (403). -->
+            <ImageView
+                android:id="@+id/ep_thumb_card"
+                android:layout_width="320dp"
+                android:layout_height="180dp"
+                android:layout_marginBottom="16dp"
+                android:scaleType="centerCrop"
+                android:background="@drawable/banner_bg"
+                android:contentDescription="@null" />
 
             <TextView
                 android:id="@+id/ep_badge"

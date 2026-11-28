@@ -11,6 +11,8 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.ui.showFullTitleWhileFocused
+import com.animeav1.ui.resetFullTitle
 import com.animeav1.data.MediaType
 import com.animeav1.data.model.Anime
 
@@ -37,6 +39,7 @@ class CatalogAnimeAdapter(
                 if (pos != RecyclerView.NO_POSITION) onClick(getItem(pos))
             }
             view.setOnFocusChangeListener { v, hasFocus ->
+                title.showFullTitleWhileFocused(hasFocus)
                 v.animate()
                     .scaleX(if (hasFocus) 1.10f else 1f)
                     .scaleY(if (hasFocus) 1.10f else 1f)
@@ -50,6 +53,7 @@ class CatalogAnimeAdapter(
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_catalog_anime, parent, false))
 
     override fun onBindViewHolder(holder: VH, position: Int) {
+        holder.title.resetFullTitle()
         val anime = getItem(position)
         holder.title.text = anime.title
         val badge = MediaType.badgeFor(anime.category)

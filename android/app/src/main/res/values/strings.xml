@@ -99,6 +99,8 @@
     <!-- Full-screen search -->
     <string name="search_prompt">Escribe para buscar un anime…</string>
     <string name="search_results_count">%1$d resultados</string>
+    <string name="settings">Ajustes</string>
+    <string name="search_popular">Populares ahora</string>
 
     <!-- Home (Inicio) -->
     <string name="home_continue">Continuar viendo</string>

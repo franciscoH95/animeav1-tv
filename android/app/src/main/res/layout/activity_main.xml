@@ -115,6 +115,23 @@
             android:focusable="true"
             android:nextFocusDown="@id/fragment_container" />
 
+        <!-- Ajustes (perfiles, copia de seguridad, actualizaciones). Antes solo se llegaba por el
+             avatar, y nada decía que el avatar abriera ajustes: Copia de seguridad y Actualizaciones
+             no las encontraba nadie. Abre lo mismo que el avatar. -->
+        <ImageButton
+            android:id="@+id/action_settings"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginStart="8dp"
+            android:padding="8dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_settings"
+            android:tint="@drawable/tab_text_color"
+            android:background="@drawable/tab_background"
+            android:contentDescription="@string/settings"
+            android:focusable="true"
+            android:nextFocusDown="@id/fragment_container" />
+
         <!-- Avatar del perfil. Es el último focusable de la barra, así que `nextFocusRight` apunta
              a sí mismo: sin eso, DERECHA no encontraba nada a la derecha (el reloj no es focusable)
              y `FocusFinder` se llevaba el foco ABAJO, a una tarjeta del contenido — una pulsación

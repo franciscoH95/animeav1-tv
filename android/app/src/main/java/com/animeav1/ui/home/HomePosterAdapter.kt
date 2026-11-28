@@ -11,6 +11,8 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.ui.showFullTitleWhileFocused
+import com.animeav1.ui.resetFullTitle
 import com.animeav1.data.local.FavoriteSeries
 
 /** Fixed-width poster cards for the Home horizontal rows (e.g. "Mi lista · Viendo"). */
@@ -28,6 +30,7 @@ class HomePosterAdapter(
                 if (pos != RecyclerView.NO_POSITION) onClick(getItem(pos))
             }
             root.setOnFocusChangeListener { v, focused ->
+                title.showFullTitleWhileFocused(focused)
                 v.animate().scaleX(if (focused) 1.10f else 1f)
                            .scaleY(if (focused) 1.10f else 1f)
                            .translationZ(if (focused) 8f else 0f)
@@ -40,6 +43,7 @@ class HomePosterAdapter(
         VH(LayoutInflater.from(parent.context).inflate(R.layout.item_home_poster, parent, false))
 
     override fun onBindViewHolder(holder: VH, position: Int) {
+        holder.title.resetFullTitle()
         val item = getItem(position)
         holder.title.text = item.title
         holder.poster.load(item.coverUrl) {

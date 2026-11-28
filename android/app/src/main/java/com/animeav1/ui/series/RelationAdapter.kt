@@ -9,6 +9,8 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.ui.showFullTitleWhileFocused
+import com.animeav1.ui.resetFullTitle
 import com.animeav1.data.model.Relation
 
 class RelationAdapter(
@@ -28,6 +30,7 @@ class RelationAdapter(
                 if (pos != RecyclerView.NO_POSITION) onClick(items[pos])
             }
             root.setOnFocusChangeListener { v, focused ->
+                title.showFullTitleWhileFocused(focused)
                 v.animate().scaleX(if (focused) 1.10f else 1f)
                            .scaleY(if (focused) 1.10f else 1f)
                            .translationZ(if (focused) 8f else 0f)
@@ -43,6 +46,7 @@ class RelationAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
+        holder.title.resetFullTitle()
         val rel = items[position]
         holder.title.text = rel.title
         holder.type.text  = rel.typeName

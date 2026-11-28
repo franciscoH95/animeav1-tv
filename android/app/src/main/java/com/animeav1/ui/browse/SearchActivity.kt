@@ -15,9 +15,16 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.animeav1.R
+import com.animeav1.data.model.CatalogFilter
+import com.animeav1.data.model.Anime
+import com.animeav1.data.AnimeRepository
+import androidx.core.view.isVisible
+import android.view.inputmethod.EditorInfo
+import android.view.KeyEvent
 import com.animeav1.ui.series.SeriesActivity
 import com.animeav1.viewmodel.BrowseViewModel
 import com.animeav1.ui.GRID_COLUMNS
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -38,6 +45,12 @@ class SearchActivity : FragmentActivity() {
 
     // Infinite scroll over search results (the header promises page.total items).
     private var lastQuery   = ""
+
+    /**
+     * Lo más popular del catálogo, para que la búsqueda vacía no sea una pantalla en blanco. Se pide
+     * aparte (no por `vm`) para no mezclarse con la paginación de la búsqueda.
+     */
+    private var popular: List<Anime> = emptyList()
     private var currentPage = 1
     private var pendingPage = 1
     private var isLoading   = false
@@ -106,9 +119,7 @@ class SearchActivity : FragmentActivity() {
                 // Also abort any in-flight request: a late page for the previous query must not
                 // overwrite the hint state (the collector double-checks lastQuery anyway).
                 vm.cancelSearch()
-                adapter.submitList(emptyList())
-                showState(Showing.HINT)
-                hint.text = getString(R.string.search_prompt)
+                showPopularOrPrompt()
                 return@doAfterTextChanged
             }
             showState(Showing.SKELETON)
@@ -117,7 +128,44 @@ class SearchActivity : FragmentActivity() {
                 vm.search(q, 1)
             }
         }
+        // ⚠️ La tecla 🔍 del teclado lo CIERRA y baja a los resultados. En una TV el teclado tapa
+        // media pantalla —los resultados incluidos— y se come el D-pad: sin esto no había forma
+        // evidente de llegar a lo que se acababa de buscar.
+        input.setOnEditorActionListener { _, actionId, event ->
+            val go = actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE ||
+                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (go) {
+                hideIme()
+                if (results.isVisible && adapter.itemCount > 0) results.post { results.getChildAt(0)?.requestFocus() }
+            }
+            go
+        }
+
+        loadPopular()
         input.requestFocus()
+    }
+
+    private fun loadPopular() {
+        lifecycleScope.launch {
+            popular = runCatching {
+                AnimeRepository.getCatalog(page = 1, filter = CatalogFilter(order = "popular")).results
+            }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
+            if (lastQuery.length < 2) showPopularOrPrompt()
+        }
+    }
+
+    /** Búsqueda vacía: las populares si ya han llegado; si no (o sin red), el texto de siempre. */
+    private fun showPopularOrPrompt() {
+        if (popular.isEmpty()) {
+            adapter.submitList(emptyList())
+            showState(Showing.HINT)
+            hint.text = getString(R.string.search_prompt)
+            return
+        }
+        adapter.submitList(popular)
+        showState(Showing.RESULTS)
+        count.text = getString(R.string.search_popular)
+        count.visibility = View.VISIBLE
     }
 
     /** showSoftInput is ignored while the window isn't focused yet (it always is during
