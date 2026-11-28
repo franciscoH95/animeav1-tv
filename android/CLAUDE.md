@@ -1346,6 +1346,10 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
     foco), y sin foco ni vista previa avanza solo cada 8 s. ⚠️ ABAJO vuelve a la tarjeta de la que
     se subió (`onExitDown` + `lastCard`), no a la que `FocusFinder` vea más cerca bajo un hero que
     ocupa todo el ancho.
+  - ⚠️ **El texto tiene que caber en el alto FIJO del hero** (`fitLines`): el carrusel lleva además
+    "Ver ficha" y los puntos, y con un título de dos líneas ("Steel Ball Run: JoJo no Kimyou na
+    Bouken") el bloque se salía por abajo. En el carrusel: título a 1 línea y sinopsis a 2; en la
+    vista previa (sin controles): 2 y 3. Medido en las 8 diapositivas: mismo margen inferior en todas.
   - El hero NO cuenta para el foco inicial (va a *Continuar viendo* > listas > descubrir) ni para
     "Inicio vacío"; sin recomendadas deja de ser enfocable.
   - **De dónde salen:** se intercalan de una en una las *Series relacionadas* de hasta 3 series de

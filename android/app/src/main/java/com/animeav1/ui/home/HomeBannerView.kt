@@ -111,6 +111,7 @@ class HomeBannerView @JvmOverloads constructor(
         val sameImage = preview?.backdropUrl == p.backdropUrl
         preview = p
         controls.visibility = View.GONE
+        fitLines(withControls = false)
         contentDescription = p.title
         render(p.title, p.meta, p.synopsis, p.backdropUrl.takeUnless { sameImage },
             animate = changedSeries, checkSharp = true)
@@ -165,6 +166,7 @@ class HomeBannerView @JvmOverloads constructor(
         val series = slides.getOrNull(i) ?: return
         index = i
         controls.visibility = View.VISIBLE
+        fitLines(withControls = true)
         contentDescription = series.title
         // Las recomendadas ya vienen filtradas por backdrop nítido: no hace falta volver a medir.
         render(series.title, metaLine(series.score, series.statusName, series.category),
@@ -199,6 +201,25 @@ class HomeBannerView @JvmOverloads constructor(
         if (animate) {
             info.alpha = 0f
             info.animate().alpha(1f).setDuration(200).start()
+        }
+    }
+
+    /**
+     * Líneas de título y sinopsis según el modo, para que el texto QUEPA en el alto fijo del hero.
+     *
+     * ⚠️ El carrusel lleva además "Ver ficha" y los puntos: con un título de dos líneas ("Steel Ball
+     * Run: JoJo no Kimyou na Bouken") y tres de sinopsis, el bloque medía más que el hero y se
+     * cortaba por abajo. Ahí el título va a UNA línea (la ficha, a un CENTRO, lo tiene entero) y la
+     * sinopsis a dos. La vista previa no lleva controles y se queda con dos y tres: es justo la que
+     * existe para leer el título completo.
+     */
+    private fun fitLines(withControls: Boolean) {
+        val titleLines = if (withControls) 1 else 2
+        val synopsisLines = if (withControls) 2 else 3
+        if (title.maxLines != titleLines) title.maxLines = titleLines
+        if (synopsis.maxLines != synopsisLines) {
+            synopsis.minLines = synopsisLines
+            synopsis.maxLines = synopsisLines
         }
     }
 
