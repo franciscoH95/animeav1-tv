@@ -14,6 +14,9 @@ class SeriesActivity : FragmentActivity() {
      */
     private lateinit var rail: NavRail
 
+    /** Pulsaciones atendidas; ver `canOpen` de la barra. */
+    private var keyTicks = 0
+
     /**
      * ⚠️ BACK se lo ofrece primero al fragment: si tiene abierto el panel de sinopsis completa, lo
      * cierra en vez de salir de la ficha. Es la regla de esta app —BACK sube UN nivel, no se salta
@@ -21,6 +24,7 @@ class SeriesActivity : FragmentActivity() {
      * entera con el panel todavía en pantalla.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) keyTicks++
         if (event.keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_DOWN) {
             val f = supportFragmentManager.findFragmentById(R.id.series_container)
             if (f is SeriesFragment && f.consumeBack()) return true
@@ -35,6 +39,10 @@ class SeriesActivity : FragmentActivity() {
             activity = this,
             lifecycleOwner = this,
             contentId = R.id.series_container,
+            // ⚠️ Solo tras la primera pulsación, como en MainActivity: la ficha carga en segundo
+            // plano y, mientras no tiene nada enfocable, el sistema da el foco a lo primero que hay
+            // —la barra—; sin esto se abría sola con el oscurecido hasta que llegaba "Reproducir".
+            canOpen = { keyTicks > 0 },
             entryItem = { it.sections[0] },
             onSection = { NavRail.openMainSection(this, it) }
         )

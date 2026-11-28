@@ -66,7 +66,9 @@ class NavRail(
         setOpen(canOpen() && inside)
         // Entrando desde fuera: al elemento de entrada. En un post: mover el foco dentro del propio
         // aviso de cambio de foco reentra en el listener.
-        if (inside && (oldFocus == null || !contains(oldFocus))) {
+        // ⚠️ Solo si puede abrirse: el foco que el SISTEMA deja en la barra mientras la pantalla carga
+        // (ver canOpen) no es "entrar en la barra".
+        if (inside && canOpen() && (oldFocus == null || !contains(oldFocus))) {
             entryItem(this)?.takeIf { it !== newFocus }?.let { entry -> rail.post { entry.requestFocus() } }
         }
     }

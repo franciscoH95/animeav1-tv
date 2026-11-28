@@ -8,7 +8,21 @@
   La comparten MainActivity y las pantallas que son Activities aparte (ficha, búsqueda, ajustes):
   ver ui/NavRail.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+<!-- Oscurece el contenido mientras la barra está abierta. Va AQUÍ, con la barra, y no en cada
+     pantalla: era un requisito oculto de NavRail (lo busca por id) copiado a mano en cuatro layouts.
+     ⚠️ Este layout es un <merge>: se incluye como último hijo de un FrameLayout que ocupa la pantalla,
+     para que el oscurecido y la barra se pinten encima del contenido. -->
+<View
+    android:id="@+id/nav_scrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/nav_scrim"
+    android:alpha="0"
+    android:visibility="gone" />
+
+<LinearLayout
     android:id="@+id/nav_rail"
     android:layout_width="@dimen/nav_rail_width"
     android:layout_height="match_parent"
@@ -52,3 +66,4 @@
         android:textSize="13sp"
         android:focusable="false" />
 </LinearLayout>
+</merge>

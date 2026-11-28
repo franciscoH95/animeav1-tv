@@ -31,7 +31,7 @@ import kotlinx.coroutines.launch
 class MainActivity : FragmentActivity() {
 
     /**
-     * Barra lateral (ver activity_main). Las cuatro SECCIONES van en este orden, el mismo que
+     * Barra lateral (layout `view_nav_rail`, comportamiento en `NavRail`). Las cuatro SECCIONES van en este orden, el mismo que
      * `tabTags`/`lastFocus[]`/`newFragment`: su índice es el de la sección.
      */
     private lateinit var rail: NavRail
@@ -120,7 +120,7 @@ class MainActivity : FragmentActivity() {
         // La sección pedida desde otra pantalla (la barra de la ficha, la búsqueda o los ajustes)
         // cuando no había una MainActivity debajo; si la había, llega por onNewIntent.
         activeTab = savedInstanceState?.getInt("activeTab", 0)
-            ?: intent.getIntExtra(NavRail.EXTRA_SECTION, 0).coerceIn(0, 3)
+            ?: intent.getIntExtra(NavRail.EXTRA_SECTION, 0).takeIf { it in tabTags.indices } ?: 0
         selectTab(activeTab)
         // ⚠️ El foco por defecto de la ventana, en la BARRA (plegada: aún no hay pulsaciones). La
         // barra va después del contenido en el layout —para pintarse encima al abrirse—, así que sin
@@ -172,7 +172,7 @@ class MainActivity : FragmentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         val section = intent.getIntExtra(NavRail.EXTRA_SECTION, -1)
-        if (section in 0..3) openSection(section)
+        if (section in tabTags.indices) openSection(section)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

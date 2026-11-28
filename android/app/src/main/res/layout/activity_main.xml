@@ -22,16 +22,7 @@
             android:layout_height="match_parent"
             android:descendantFocusability="afterDescendants" />
 
-        <!-- Oscurece el contenido mientras la barra está abierta (encima del contenido). -->
-        <View
-            android:id="@+id/nav_scrim"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@drawable/nav_scrim"
-            android:alpha="0"
-            android:visibility="gone" />
-
-        <!-- Barra lateral: compartida con la ficha, la búsqueda y los ajustes (ui/NavRail). -->
+        <!-- Barra lateral + su oscurecido: compartidos con la ficha, la búsqueda y los ajustes (ui/NavRail). -->
         <include layout="@layout/view_nav_rail" />
     </FrameLayout>
 

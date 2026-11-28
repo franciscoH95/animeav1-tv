@@ -10,6 +10,7 @@
     <dimen name="tv_safe_h">48dp</dimen>
     <dimen name="tv_safe_v">24dp</dimen>
     <!-- Barra lateral de navegación: plegada (solo iconos) y abierta (con nombres). -->
+    <!-- ⚠️ Si cambia, revisar rail_content_start y home_hero_text_start (= esto + tv_safe_h). -->
     <dimen name="nav_rail_width">72dp</dimen>
     <dimen name="nav_rail_width_open">232dp</dimen>
     <!-- Inicio del contenido en las pantallas cuyo fondo pasa POR DEBAJO de la barra lateral (la

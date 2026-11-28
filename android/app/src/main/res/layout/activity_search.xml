@@ -109,14 +109,6 @@
         </FrameLayout>
     </LinearLayout>
 
-    <!-- Barra lateral, como en el resto de la app (ui/NavRail): va DESPUÉS para pintarse encima. -->
-    <View
-        android:id="@+id/nav_scrim"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@drawable/nav_scrim"
-        android:alpha="0"
-        android:visibility="gone" />
-
+    <!-- Barra lateral + su oscurecido, como en el resto de la app (ui/NavRail): DESPUÉS, para pintarse encima. -->
     <include layout="@layout/view_nav_rail" />
 </FrameLayout>
