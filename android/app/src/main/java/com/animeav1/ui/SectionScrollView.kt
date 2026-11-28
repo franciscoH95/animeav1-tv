@@ -63,6 +63,17 @@ class SectionScrollView @JvmOverloads constructor(
         if (isLayoutRequested) post { if (rowOf(findFocus()) === row) alignTo(row) } else alignTo(row)
     }
 
+    /**
+     * Vuelve a anclar la fila que tiene el foco. Para cuando algo que está ENCIMA cambia de alto sin
+     * que el foco se mueva —el banner de Inicio, que llega segundos después que las filas—: el
+     * scroll se queda donde estaba y la tarjeta enfocada acaba empujada fuera de la pantalla.
+     */
+    fun keepFocusedRowInView() {
+        val row = anchorable(rowOf(findFocus())) ?: return
+        // El cambio de alto acaba de programar un layout: alinear antes mediría las posiciones viejas.
+        post { if (rowOf(findFocus()) === row) alignTo(row) }
+    }
+
     private fun alignTo(row: View) {
         val target = (topInContent(row) - paddingTop).coerceIn(0, scrollRange())
         // smoothScrollTo cae a un salto seco si la anterior fue hace menos de 250 ms, así que

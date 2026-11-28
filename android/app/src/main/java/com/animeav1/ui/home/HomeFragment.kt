@@ -25,6 +25,7 @@ import com.animeav1.data.local.ContinueItem
 import com.animeav1.data.local.FavoriteSeries
 import androidx.annotation.StringRes
 import com.animeav1.data.local.ListType
+import com.animeav1.data.ProfileManager
 import com.animeav1.data.Recommendations
 import com.animeav1.data.model.Anime
 import com.animeav1.data.model.Series
@@ -89,6 +90,17 @@ class HomeFragment : Fragment() {
     private var armedAtKeyTicks = 0
 
     private var continueEmpty = true
+
+    /**
+     * Para qué perfil ha llegado ya cada fila local (continuar, viendo, por ver); -1 = ninguna.
+     *
+     * ⚠️ El foco inicial NO se coloca hasta que las tres han llegado para el perfil ACTIVO. Si no,
+     * ganaba la carrera una fila de descubrimiento —la red ya había respondido, Room todavía no— y
+     * un momento después *Continuar viendo* aparecía ENCIMA y empujaba la tarjeta enfocada fuera de
+     * la pantalla: Inicio sin ningún aro visible. Pasaba siempre al elegir en el selector un perfil
+     * con algo que reanudar viniendo de otro vacío (reproducido igual en la 1.5.13).
+     */
+    private val localLoadedFor = LongArray(3) { -1L }
     private var viendoEmpty = true
     private var porverEmpty = true
 
@@ -164,6 +176,7 @@ class HomeFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     localVm.repo.getContinueWatching().collectLatest { list ->
+                        localLoadedFor[0] = ProfileManager.requireActiveId()
                         val hadFocus = view.findFocus() != null
                         continueAdapter.submitList(list) { rescueAfterDiff(hadFocus) }
                         continueEmpty = list.isEmpty()
@@ -176,6 +189,7 @@ class HomeFragment : Fragment() {
                 }
                 launch {
                     localVm.repo.getByList(ListType.VIENDO).collectLatest { list ->
+                        localLoadedFor[1] = ProfileManager.requireActiveId()
                         val hadFocus = view.findFocus() != null
                         viendoAdapter.submitList(list) { rescueAfterDiff(hadFocus) }
                         viendoEmpty = list.isEmpty()
@@ -188,6 +202,7 @@ class HomeFragment : Fragment() {
                 }
                 launch {
                     localVm.repo.getByList(ListType.POR_VER).collectLatest { list ->
+                        localLoadedFor[2] = ProfileManager.requireActiveId()
                         val hadFocus = view.findFocus() != null
                         porverAdapter.submitList(list) { rescueAfterDiff(hadFocus) }
                         porverEmpty = list.isEmpty()
@@ -271,9 +286,15 @@ class HomeFragment : Fragment() {
     private fun bindBanner(slides: List<Series>) {
         val show = slides.size >= Recommendations.MIN_SLIDES
         banner.setSlides(if (show) slides else emptyList())
+        val wasShown = banner.isVisible
         val rescued = rescuingFocus(view, { bestFocusTarget(homeIsEmpty()) }) {
             banner.visibility = if (show) View.VISIBLE else View.GONE
         }
+        // ⚠️ El banner llega segundos después que las filas (pide fichas y backdrops), y aparece
+        // ENCIMA de ellas: sin esto, la tarjeta que ya tenía el foco quedaba empujada fuera de la
+        // pantalla —Inicio sin ningún aro a la vista—. Pasaba al cambiar de perfil, que recalcula
+        // el banner con las listas del perfil nuevo.
+        if (wasShown != show) scroll.keepFocusedRowInView()
         updateEmpty()
         if (!rescued) { focusPlaced = false; watchForFocusTarget() }
     }
@@ -360,10 +381,18 @@ class HomeFragment : Fragment() {
      */
     private fun placeInitialFocus(empty: Boolean) {
         if (focusPlaced || !isVisible) return
-        // Si el usuario ya está navegando dentro de Inicio, no se le mueve nada.
-        if (view?.findFocus() != null) { focusPlaced = true; return }
-        if (tryFocus(bestFocusTarget(empty))) return
+        // Si el usuario ya está navegando dentro de Inicio, no se le mueve nada. ⚠️ Salvo que se
+        // haya pedido recolocarlo (rearmInitialFocus): ahí el foco de dentro es justo el que sobra,
+        // y darlo por bueno aquí dejaba la recolocación sin efecto.
+        if (!forceFocusPlacement && view?.findFocus() != null) { focusPlaced = true; return }
+        if (localsLoaded() && tryFocus(initialFocusTarget(empty))) return
         watchForFocusTarget()
+    }
+
+    /** Las tres filas locales ya han llegado para el perfil activo. Ver [localLoadedFor]. */
+    private fun localsLoaded(): Boolean {
+        val active = ProfileManager.requireActiveId()
+        return localLoadedFor.all { it == active }
     }
 
     /**
@@ -390,6 +419,25 @@ class HomeFragment : Fragment() {
             // lo ÚNICO focusable de Inicio, y sin esto el rescate devolvía null y dejaba el foco en la
             // barra de pestañas con botones sin usar en pantalla.
             ?: discoveryRows.values.firstOrNull { it.retry.isShown }?.retry
+    }
+
+    /**
+     * Como [bestFocusTarget], pero para COLOCAR el foco inicial: una fila local que ya tiene datos y
+     * todavía no ha dibujado sus tarjetas hace ESPERAR (null) en vez de ceder el sitio a la
+     * siguiente.
+     *
+     * ⚠️ Sin esto, justo después de llegar los datos de Room —`childCount` aún a 0 hasta el layout—
+     * el foco caía en *En emisión*, y *Continuar viendo* se dibujaba encima un instante después:
+     * Inicio arrancaba con el foco lejos de lo que hay que reanudar, que es justo lo que viene a
+     * hacer. El rescate de foco sigue con [bestFocusTarget]: ahí lo urgente es no perderlo.
+     */
+    private fun initialFocusTarget(empty: Boolean): View? {
+        if (empty) return bestFocusTarget(true)
+        if (!continueEmpty) return continueRecycler.takeIf { it.canHostFocus() }
+        if (banner.isShown && banner.hasSlides) return banner
+        if (!viendoEmpty) return viendoRecycler.takeIf { it.canHostFocus() }
+        if (!porverEmpty) return porverRecycler.takeIf { it.canHostFocus() }
+        return bestFocusTarget(false)
     }
 
     /**
@@ -431,7 +479,7 @@ class HomeFragment : Fragment() {
                 // Alguien se adelantó y cogió el foco: se deja donde está. (Salvo tras un cambio
                 // de perfil, donde recolocarlo es justo lo que se ha pedido; ver rearmInitialFocus.)
                 if (!forceFocusPlacement && root.findFocus() != null) { focusPlaced = true; stopWatching(); return }
-                if (tryFocus(bestFocusTarget(homeIsEmpty()))) stopWatching()
+                if (localsLoaded() && tryFocus(initialFocusTarget(homeIsEmpty()))) stopWatching()
             }
         }
         root.viewTreeObserver.addOnGlobalLayoutListener(focusListener)

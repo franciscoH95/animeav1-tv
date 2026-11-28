@@ -39,7 +39,17 @@ internal class ProfileAdapter(
         pendingFocusId = profileId
     }
 
+    /**
+     * Hasta que llega la primera lista no se enseña NADA, tampoco "Añadir perfil".
+     *
+     * ⚠️ Con la tarjeta de añadir siempre presente, mientras cargaban los perfiles era lo único
+     * enfocable del selector y se llevaba el foco: un CENTRO rápido al arrancar abría "Nuevo perfil"
+     * en vez de entrar con el perfil activo.
+     */
+    private var loaded = false
+
     fun submit(list: List<Profile>, active: Long) {
+        loaded = true
         items.clear()
         items.addAll(list)
         activeId = active
@@ -51,8 +61,8 @@ internal class ProfileAdapter(
      *  en el perfil equivocado. */
     fun positionOf(profileId: Long): Int = items.indexOfFirst { it.id == profileId }
 
-    /** El último ítem es siempre "Añadir". */
-    override fun getItemCount() = items.size + 1
+    /** El último ítem es siempre "Añadir" (una vez cargada la lista; ver [loaded]). */
+    override fun getItemCount() = if (loaded) items.size + 1 else 0
 
     override fun getItemViewType(position: Int) =
         if (position == items.size) TYPE_ADD else TYPE_PROFILE

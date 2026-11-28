@@ -890,6 +890,11 @@ quedaba **sin foco en ninguna tarjeta** y con un mando no había forma de elegir
 `onBindViewHolder`, que corre cuando la vista ya existe. Mismo problema en el foco inicial de Inicio,
 resuelto ahí con un `OnGlobalLayoutListener` de un solo uso (`HomeFragment.focusWhenReady`).
 
+⚠️ **"Añadir perfil" no se enseña hasta que llegan los perfiles** (`ProfileAdapter.loaded`). Estando
+siempre, mientras cargaba la lista era lo ÚNICO enfocable del selector y se quedaba el foco; y como
+`focusActiveProfile` solo actúa si nadie lo tiene, ya no se movía al perfil activo: CENTRO al
+arrancar abría "Nuevo perfil" (visto en el emulador incluso esperando 9 s).
+
 **UI** (`ui/profile/`): ⚠️ las **tres** pantallas de perfil resuelven el perfil por su cuenta
 (`ensureActiveProfile`): `ProfileManager.init()` solo restaura el *id* de SharedPreferences, así que
 tras una muerte de proceso el nombre arranca vacío y el color en 0 — y cualquiera de las tres puede ser
@@ -1401,6 +1406,18 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
   vale solo mientras NADIE lo ha puesto. Sin eso, el usuario que subía a la barra y caminaba hasta otra
   pestaña se encontraba con que la fila recién cargada le arrancaba el foco, y el CENTRO que ya tenía en
   el dedo abría una ficha en vez de cambiar de sección.
+- ⚠️ **El foco inicial espera a las filas LOCALES del perfil activo** (`localLoadedFor`,
+  `initialFocusTarget`). Al elegir en el selector un perfil con algo que reanudar viniendo de otro
+  vacío, el foco caía en *En emisión* —la red ya había respondido y Room aún no— y *Continuar
+  viendo* aparecía encima un instante después, empujándolo fuera de la pantalla: Inicio sin ningún
+  aro (pasaba siempre, también en la 1.5.13). Hacen falta las dos esperas: a que Room haya emitido
+  las tres filas PARA ESE PERFIL, y a que la fila con datos tenga tarjetas dibujadas (`childCount`
+  sigue a 0 hasta el layout, y saltarla cedía el foco a la siguiente). El rescate de foco sigue con
+  `bestFocusTarget`, que no espera: ahí lo urgente es no perderlo. Y `placeInitialFocus` ya no da
+  por bueno el foco que hay dentro cuando se ha pedido recolocarlo (`forceFocusPlacement`).
+- ⚠️ **El banner llega segundos después que las filas y aparece ENCIMA**: al mostrarse o
+  esconderse se vuelve a anclar la fila enfocada (`SectionScrollView.keepFocusedRowInView`), o la
+  tarjeta enfocada quedaba fuera de la pantalla. Pasa al cambiar de perfil, que recalcula el banner.
 - ⚠️ **Esconder una vista que tiene el foco lo expulsa de la sección**, y por eso existe
   `ui/FocusRescue.kt` (`rescuingFocus`), la ÚNICA implementación de la regla — la usan Inicio y Mi
   Lista, cada una con su política de destino:
@@ -1920,14 +1937,6 @@ acababa de actualizar se quedaba sin saber qué había cambiado.
   Observado una vez en emulador; reproducirlo de nuevo en un episodio limpio funcionó a la primera.
   El arreglo sería no cachear los servidores con token de un solo uso (o cachear con un TTL mucho más
   corto que el del resto).
-- **Foco perdido al cambiar de perfil AL ARRANCAR** (ya pasaba antes del banner: reproducido igual
-  sobre `556cbef`, la 1.5.13). Si el último perfil usado está vacío y en el selector se elige otro
-  con *Continuar viendo*, Inicio enseña esa fila pero el foco se queda en la primera tarjeta de *En
-  emisión*, fuera de la pantalla: no se ve ningún aro hasta pulsar una tecla. `rearmInitialFocus`
-  no lo resuelve en ese camino. Sin arreglar.
-- **El selector de perfiles enseña solo "Añadir perfil" mientras carga**, con el foco puesto: un
-  CENTRO rápido al arrancar abre "Nuevo perfil" en vez de entrar con el perfil activo (visto dos
-  veces en el emulador). Sin arreglar.
 - **Estado en config-change (rotación):** los fragments no guardan `selectedDay`/scroll en
   `onSaveInstanceState`. Irrelevante en TV (no rota), pero presente.
 - **Sin logging de red** (ningún `HttpLoggingInterceptor`). Los ViewModels propagan errores con
