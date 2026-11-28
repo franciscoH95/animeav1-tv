@@ -49,8 +49,8 @@
                     android:layout_height="38dp"
                     android:text="@string/list_viendo"
                     android:textSize="13sp"
-                    android:textColor="@drawable/tab_text_color"
-                    android:background="@drawable/tab_background"
+                    android:textColor="@color/subtab_text_color"
+                    android:background="@drawable/subtab_background"
                     android:paddingHorizontal="16dp"
                     android:focusable="true"
                     android:layout_marginEnd="6dp" />
@@ -62,8 +62,8 @@
                     android:layout_height="38dp"
                     android:text="@string/list_por_ver"
                     android:textSize="13sp"
-                    android:textColor="@drawable/tab_text_color"
-                    android:background="@drawable/tab_background"
+                    android:textColor="@color/subtab_text_color"
+                    android:background="@drawable/subtab_background"
                     android:paddingHorizontal="16dp"
                     android:focusable="true"
                     android:layout_marginEnd="6dp" />
@@ -75,8 +75,8 @@
                     android:layout_height="38dp"
                     android:text="@string/list_completadas"
                     android:textSize="13sp"
-                    android:textColor="@drawable/tab_text_color"
-                    android:background="@drawable/tab_background"
+                    android:textColor="@color/subtab_text_color"
+                    android:background="@drawable/subtab_background"
                     android:paddingHorizontal="16dp"
                     android:focusable="true"
                     android:layout_marginEnd="6dp" />
@@ -88,8 +88,8 @@
                     android:layout_height="38dp"
                     android:text="@string/list_favoritos"
                     android:textSize="13sp"
-                    android:textColor="@drawable/tab_text_color"
-                    android:background="@drawable/tab_background"
+                    android:textColor="@color/subtab_text_color"
+                    android:background="@drawable/subtab_background"
                     android:paddingHorizontal="16dp"
                     android:focusable="true" />
             </LinearLayout>

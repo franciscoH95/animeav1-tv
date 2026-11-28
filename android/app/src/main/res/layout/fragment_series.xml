@@ -58,23 +58,6 @@
                         android:layout_height="match_parent"
                         android:background="@drawable/gradient_banner" />
 
-                    <!-- ← Volver, sobre el banner. Fuera de la fila de acciones a propósito: allí
-                         competiría con "Continuar", que es lo que el usuario viene a pulsar. -->
-                    <Button
-                        android:id="@+id/btn_back"
-                        android:layout_width="wrap_content"
-                        android:layout_height="44dp"
-                        android:layout_gravity="top|start"
-                        android:layout_marginStart="@dimen/tv_safe_h"
-                        android:layout_marginTop="@dimen/tv_safe_v"
-                        android:text="@string/back_button"
-                        android:textColor="#FFFFFF"
-                        android:textSize="13sp"
-                        android:background="@drawable/btn_series_bg"
-                        android:paddingHorizontal="18dp"
-                        android:focusable="true"
-                        android:focusableInTouchMode="true"
-                        android:nextFocusDown="@id/btn_continue" />
                 </FrameLayout>
 
                 <!-- Portada + info, superpuestas al borde inferior del banner -->
@@ -139,10 +122,7 @@
                                 android:id="@+id/series_status"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="4dp"
-                                android:background="@color/accent_badge_bg"
-                                android:textColor="@color/accent_light"
+                                android:textColor="@color/text_secondary"
                                 android:textSize="13sp"
                                 android:maxLines="1" />
 
@@ -201,7 +181,7 @@
                                 android:background="@drawable/btn_series_bg"
                                 android:focusable="true"
                                 android:focusableInTouchMode="true"
-                                android:nextFocusUp="@id/btn_back"
+                                android:nextFocusUp="@id/btn_continue"
                                 android:nextFocusRight="@id/btn_favorite"
                                 android:nextFocusDown="@id/episodes_recycler" />
 
@@ -218,7 +198,7 @@
                                 android:background="@drawable/btn_series_bg"
                                 android:focusable="true"
                                 android:focusableInTouchMode="true"
-                                android:nextFocusUp="@id/btn_back"
+                                android:nextFocusUp="@id/btn_favorite"
                                 android:nextFocusLeft="@id/btn_continue"
                                 android:nextFocusRight="@id/btn_heart"
                                 android:nextFocusDown="@id/episodes_recycler" />
@@ -235,7 +215,7 @@
                                 android:background="@drawable/btn_series_bg"
                                 android:focusable="true"
                                 android:focusableInTouchMode="true"
-                                android:nextFocusUp="@id/btn_back"
+                                android:nextFocusUp="@id/btn_heart"
                                 android:nextFocusLeft="@id/btn_favorite"
                                 android:nextFocusDown="@id/episodes_recycler" />
                         </LinearLayout>
@@ -349,7 +329,7 @@
                         android:nextFocusRight="@id/btn_ep_sort"
                         android:layout_marginEnd="8dp" />
 
-                    <!-- Orden de la rejilla. La etiqueta dice a dónde va, no dónde está. -->
+                    <!-- Orden de la rejilla. La etiqueta dice el orden ACTUAL, con palabras ("↑1 → N" no se entendía). -->
                     <Button
                         android:id="@+id/btn_ep_sort"
                         android:layout_width="wrap_content"

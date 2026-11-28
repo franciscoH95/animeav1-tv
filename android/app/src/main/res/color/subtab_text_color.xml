@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Texto de las pestañas de segundo nivel: la activa en acento, la enfocada en blanco. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#FFFFFF" />
+    <item android:state_selected="true" android:color="@color/accent_light" />
+    <item android:color="#888888" />
+</selector>

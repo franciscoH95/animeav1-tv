@@ -11,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import coil.load
 import coil.transform.RoundedCornersTransformation
 import com.animeav1.R
+import com.animeav1.data.MediaType
 import com.animeav1.data.local.FavoriteSeries
 
 class MyListAdapter(
@@ -69,11 +70,12 @@ class MyListAdapter(
             transformations(RoundedCornersTransformation(8f))
         }
 
-        // Year · status · type line
+        // Año · estado, en UNA línea. El tipo solo si no es "TV Anime" (MediaType.badgeFor), igual
+        // que en el catálogo: con él siempre, la línea se partía en tres ("· TV" / "Anime").
         val parts = buildList {
             if (item.year.isNotBlank()) add(item.year)
             if (item.statusName.isNotBlank()) add(item.statusName)
-            if (item.category.isNotBlank()) add(item.category)
+            MediaType.badgeFor(item.category)?.let { add(it) }
         }
         if (parts.isNotEmpty()) {
             holder.meta.text = parts.joinToString(" · ")

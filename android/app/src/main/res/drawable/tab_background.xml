@@ -1,29 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pestañas principales. El FOCO es lo que más destaca (relleno de acento); la pestaña activa sin foco
+  lleva solo un subrayado. Antes la activa iba siempre rellena de morado y competía con el foco: con
+  el aro puesto en otra pestaña, lo que más se veía era la activa, no dónde estaba el mando.
+  El subrayado es un trazo con los otros tres lados desplazados fuera (insets negativos), porque
+  `gravity` en un layer-list es de API 23 y minSdk es 21.
+-->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Focused AND selected: bright white outline over accent fill -->
-    <item android:state_focused="true" android:state_selected="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/accent" />
-            <stroke android:width="3dp" android:color="#FFFFFF" />
-            <corners android:radius="6dp" />
-        </shape>
-    </item>
-    <!-- Selected (active tab, not focused) -->
-    <item android:state_selected="true">
-        <shape android:shape="rectangle">
-            <solid android:color="@color/accent" />
-            <corners android:radius="6dp" />
-        </shape>
-    </item>
-    <!-- Focused but not selected: accent outline on dark bg -->
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#2A2A2A" />
-            <stroke android:width="2dp" android:color="@color/focus_stroke" />
+            <solid android:color="@color/accent" />
             <corners android:radius="6dp" />
         </shape>
     </item>
-    <!-- Default -->
+    <item android:state_selected="true">
+        <layer-list>
+            <item android:left="-4dp" android:right="-4dp" android:top="-4dp">
+                <shape android:shape="rectangle">
+                    <stroke android:width="3dp" android:color="@color/accent" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@android:color/transparent" />

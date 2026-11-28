@@ -66,9 +66,13 @@ class ScheduleListAdapter(
         }
 
         if (item.latestEpisodeDate.isNotBlank()) {
-            // Relativa: "hoy" / "ayer" / "hace 3 días", y fecha corta más allá de la semana.
+            // Relativa: "ayer" / "hace 3 días", y fecha corta más allá de la semana. "Hoy" NO se
+            // escribe (RelativeDate.isToday): repetido en cada tarjeta del día de hoy era ruido. ⚠️
+            // INVISIBLE y no GONE: en el mismo día conviven las de hoy y las que aún no han salido
+            // esta semana ("hace 7 días"), y sin reservar el hueco la fila salía escalonada.
             holder.date.text = RelativeDate.format(holder.date.context, item.latestEpisodeDate)
-            holder.date.visibility = View.VISIBLE
+            holder.date.visibility =
+                if (RelativeDate.isToday(item.latestEpisodeDate)) View.INVISIBLE else View.VISIBLE
         } else {
             holder.date.visibility = View.GONE
         }

@@ -151,8 +151,9 @@ class ScheduleFragment : Fragment() {
                 textSize = 13f
                 // ContextCompat, not resources.getColor(int, Theme): that overload is API 23
                 // and minSdk is 21 — it crashes with NoSuchMethodError on Lollipop TV boxes.
-                setTextColor(ContextCompat.getColor(requireContext(), android.R.color.white))
-                setBackgroundResource(R.drawable.tab_background)
+                setTextColor(ContextCompat.getColorStateList(requireContext(), R.color.subtab_text_color))
+                // Segundo nivel: más ligero que las pestañas de arriba (ver subtab_background).
+                setBackgroundResource(R.drawable.subtab_background)
                 setPadding(40, 0, 40, 0)
                 isFocusable = true
                 tag = day

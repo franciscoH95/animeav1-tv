@@ -46,6 +46,16 @@ internal object RelativeDate {
     }
 
     /**
+     * El episodio salió HOY. En el Horario esa línea sobra: la pestaña del día ya lo dice, y repetida
+     * en cada tarjeta solo era ruido. Las demás ("ayer", "hace 7 días") sí se dejan: dicen si el de
+     * esta semana ha salido ya.
+     */
+    fun isToday(iso: String, nowMs: Long = System.currentTimeMillis()): Boolean {
+        val date = try { ISO.parse(iso) } catch (e: Exception) { null } ?: return false
+        return daysBetween(date, nowMs) == 0L
+    }
+
+    /**
      * Días completos de diferencia comparando por **día natural**, no por milisegundos: un episodio
      * de anoche a las 23:00 tiene que decir "ayer", no "hace 0 días".
      */

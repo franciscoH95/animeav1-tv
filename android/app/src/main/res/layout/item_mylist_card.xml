@@ -78,7 +78,7 @@
         android:layout_height="wrap_content"
         android:textColor="@color/text_secondary"
         android:textSize="12sp"
-        android:maxLines="2"
+        android:maxLines="1"
         android:ellipsize="end"
         android:paddingStart="2dp"
         android:paddingTop="1dp"

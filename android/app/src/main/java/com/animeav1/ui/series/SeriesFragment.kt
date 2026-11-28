@@ -149,9 +149,6 @@ class SeriesFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        view.findViewById<View>(R.id.btn_back).setOnClickListener {
-            requireActivity().onBackPressedDispatcher.onBackPressed()
-        }
         localVm.checkListType(slug)
         localVm.observeWatched(slug)
         observeViewModel(view)
@@ -282,7 +279,8 @@ class SeriesFragment : Fragment() {
             "★ %.1f  (${formatVotes(series.votes)} votos)".format(series.score)
         else "Sin calificación"
         view.findViewById<TextView>(R.id.series_score).text  = score
-        // Status badge also carries year and type — the detail page is the only place with both.
+        // Estado · año · tipo con el MISMO estilo que los géneros: una sola línea de metadatos. Antes
+        // el estado iba en una caja morada y los géneros en gris, dos lenguajes en la misma fila.
         view.findViewById<TextView>(R.id.series_status).text =
             listOf(series.statusName, seriesYear, series.category)
                 .filter { it.isNotBlank() }
@@ -397,16 +395,15 @@ class SeriesFragment : Fragment() {
                 layout.getEllipsisCount(layout.lineCount - 1) > 0
             more.visibility = if (truncated) View.VISIBLE else View.GONE
             // Orden en pantalla: acciones → sinopsis → "Leer más" → rejilla. Así que lo que cambia
-            // según haya botón o no es ABAJO desde la fila de acciones; ARRIBA desde ellas siempre
-            // va a "Volver". (Con el diseño anterior, en dos columnas, era justo al revés.)
+            // según haya botón o no es ABAJO desde la fila de acciones. (Ya no hay "Volver" encima:
+            // en una TV para eso está BACK, y era la primera parada del foco.)
             // ⚠️ Lo primero que hay debajo de la portada es la CABECERA de episodios (buscador y
             // orden), no la rejilla. Apuntando directo a los tiles, ni el buscador ni el botón de
             // orden ni los chips de bloque serían alcanzables bajando — que es exactamente lo que
             // pasó con los chips en su día: no había forma de llegar al episodio 101 en adelante
             // (reproducido con One Piece). Desde el buscador se sigue bajando a chips o rejilla,
             // que se recablea en `renderEpisodes` según haya filtro.
-            val firstBelow = if (view.findViewById<View>(R.id.btn_ep_block)?.isVisible == true)
-                R.id.btn_ep_block else R.id.ep_search
+            val firstBelow = firstEpisodeControl(view)
             val below = if (truncated) R.id.btn_synopsis_more else firstBelow
             cont?.nextFocusDownId = below
             view.findViewById<View>(R.id.btn_favorite)?.nextFocusDownId = below
@@ -583,6 +580,10 @@ class SeriesFragment : Fragment() {
         val search = view.findViewById<EditText>(R.id.ep_search)
         val sort   = view.findViewById<Button>(R.id.btn_ep_sort)
 
+        // El buscador solo en series largas: con 12 episodios a la vista, escribir un número es más
+        // trabajo que bajar a él, y el campo era una parada de foco más para nada.
+        search.isVisible = series.episodes.size > EPISODES_PER_BLOCK
+
         updateSortLabel(sort)
         sort.setOnClickListener {
             episodesDescending = !episodesDescending
@@ -612,6 +613,13 @@ class SeriesFragment : Fragment() {
             }
             done
         }
+    }
+
+    /** Primer control de la cabecera de episodios que existe ahora mismo (destino de ARRIBA/ABAJO). */
+    private fun firstEpisodeControl(view: View): Int = when {
+        view.findViewById<View>(R.id.btn_ep_block)?.isVisible == true -> R.id.btn_ep_block
+        view.findViewById<View>(R.id.ep_search)?.isVisible == true    -> R.id.ep_search
+        else                                                           -> R.id.btn_ep_sort
     }
 
     private fun updateSortLabel(sort: Button) {
@@ -649,12 +657,24 @@ class SeriesFragment : Fragment() {
         empty.visibility = if (searching && shown.isEmpty()) View.VISIBLE else View.GONE
         if (empty.isVisible) empty.text = getString(R.string.episodes_search_empty, episodeQuery)
 
+        // Izquierda/derecha por la cabecera saltándose lo que no esté (el buscador solo existe en
+        // series largas, el selector de rango solo con más de un bloque): apuntando a una vista GONE
+        // la tecla se quedaría muerta.
+        val search = view.findViewById<EditText>(R.id.ep_search)
+        val sortBtn = view.findViewById<Button>(R.id.btn_ep_sort)
+        blockBtn.nextFocusRightId = if (search.isVisible) R.id.ep_search else R.id.btn_ep_sort
+        sortBtn.nextFocusLeftId = when {
+            search.isVisible -> R.id.ep_search
+            showBlocks       -> R.id.btn_ep_block
+            else             -> R.id.btn_ep_sort
+        }
+
         // Toda la cabecera baja a la rejilla: ya no hay fila de chips en medio.
-        view.findViewById<EditText>(R.id.ep_search).nextFocusDownId = R.id.episodes_recycler
+        search.nextFocusDownId = R.id.episodes_recycler
         view.findViewById<Button>(R.id.btn_ep_sort).nextFocusDownId = R.id.episodes_recycler
         blockBtn.nextFocusDownId = R.id.episodes_recycler
 
-        fillEpisodeGrid(view, series, shown, showBlocks)
+        fillEpisodeGrid(view, series, shown)
     }
 
     /**
@@ -682,7 +702,7 @@ class SeriesFragment : Fragment() {
     }
 
     /** Rellena la rejilla con los episodios que toque. */
-    private fun fillEpisodeGrid(view: View, series: Series, shown: List<EpisodeRef>, blockPicker: Boolean) {
+    private fun fillEpisodeGrid(view: View, series: Series, shown: List<EpisodeRef>) {
         val watched = localVm.watchedEpisodes.value
         val columns = EPISODE_COLUMNS
         episodeAdapter = EpisodeGridAdapter(
@@ -708,7 +728,7 @@ class SeriesFragment : Fragment() {
             // portada. Sin esto, los chips también eran inalcanzables desde abajo.
             // Subir desde la primera fila lleva al selector de rango si lo hay y, si no, al
             // buscador. Sin decirlo, la cabecera entera era inalcanzable desde abajo.
-            upFocusId        = if (blockPicker) R.id.btn_ep_block else R.id.ep_search
+            upFocusId        = firstEpisodeControl(view)
         )
         val recycler = view.findViewById<RecyclerView>(R.id.episodes_recycler)
         recycler.layoutManager = GridLayoutManager(requireContext(), columns)

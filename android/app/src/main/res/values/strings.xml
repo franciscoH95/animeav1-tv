@@ -151,7 +151,6 @@
     <string name="ep_unwatch">✗  Marcar como no visto</string>
 
     <!-- Detalle de serie -->
-    <string name="back_button">← Volver</string>
     <string name="add_to_list">♡  Agregar a lista</string>
     <string name="header_episodes">Episodios</string>
     <string name="header_relations">Series relacionadas</string>
@@ -209,8 +208,8 @@
 
     <!-- Rejilla de episodios: buscador y orden -->
     <string name="episodes_search_hint">Nº de episodio</string>
-    <string name="episodes_sort_asc">↑ 1 → N</string>
-    <string name="episodes_sort_desc">↓ N → 1</string>
+    <string name="episodes_sort_asc">Más antiguos primero</string>
+    <string name="episodes_sort_desc">Más recientes primero</string>
     <string name="episodes_search_empty">Ningún episodio empieza por %1$s</string>
     <string name="episodes_block_title">Episodios</string>
     <string name="episodes_block_label">%1$s  ▾</string>
