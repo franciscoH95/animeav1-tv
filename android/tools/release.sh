@@ -66,7 +66,9 @@ APKSIGNER=$(ls -d "$SDK"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1
 # ⚠️ Firmado, y con LA clave de siempre: un APK con otra firma no lo instala ninguna TV que ya tenga
 # la app (INSTALL_FAILED_UPDATE_INCOMPATIBLE), y una vez publicado el daño ya está hecho.
 EXPECTED_CERT="2fab1c96e2f78393cd9b10e34a3025c5af441640cba97bea45cef0ef3f23e466"
-CERT=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}')
+# `|| true`: con `pipefail`, si apksigner falla o no imprime el digest, el script moría aquí EN SILENCIO;
+# así llega al `die` de abajo y dice qué pasa.
+CERT=$("$APKSIGNER" verify --print-certs "$APK" | grep -m1 'certificate SHA-256 digest' | awk '{print $NF}' || true)
 [ "$CERT" = "$EXPECTED_CERT" ] || die "el APK está firmado con otro certificado (${CERT:-ninguno}); se esperaba $EXPECTED_CERT"
 
 # ⚠️ Que el APK sepa dónde buscar SUS actualizaciones. Publicar uno con la URL de ejemplo deja a
