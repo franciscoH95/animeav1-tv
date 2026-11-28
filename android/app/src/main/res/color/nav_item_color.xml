@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono y texto de la barra lateral: blanco con foco, acento en la sección activa, gris el resto. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true" android:color="#FFFFFFFF" />
+    <item android:state_selected="true" android:color="@color/accent_light" />
+    <item android:color="#FF9A9AA8" />
+</selector>

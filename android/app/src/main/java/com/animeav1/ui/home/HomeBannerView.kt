@@ -23,9 +23,9 @@ import com.animeav1.viewmodel.BannerViewModel
  * Es UNA sola parada de foco. Con el foco puesto, IZQUIERDA/DERECHA cambian de diapositiva y CENTRO
  * abre la ficha ([onOpen]); sin él, avanza solo cada [AUTO_ADVANCE_MS].
  *
- * ⚠️ **IZQUIERDA/DERECHA se consumen también en los extremos.** Si no, `FocusFinder` buscaría a un
- * lado del banner, que ocupa todo el ancho, y se llevaría el foco a una tarjeta de la fila de abajo:
- * el mismo salto que [com.animeav1.ui.RowLayoutManager] evita en las filas.
+ * ⚠️ **DERECHA se consume también en la última diapositiva**: si no, `FocusFinder` buscaría a un
+ * lado del banner, que ocupa todo el ancho, y se llevaría el foco a una tarjeta de la fila de abajo.
+ * IZQUIERDA en la primera NO se consume: la recoge `MainActivity` y lleva a la barra lateral.
  *
  * ⚠️ **No avanza mientras tiene el foco**: quien está leyendo una sinopsis no quiere que se la
  * cambien. Al salir el foco, la cuenta vuelve a empezar desde cero. Tampoco avanza con la ventana
@@ -90,7 +90,9 @@ class HomeBannerView @JvmOverloads constructor(
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
         when (keyCode) {
-            KeyEvent.KEYCODE_DPAD_LEFT -> { if (index > 0) show(index - 1); return true }
+            // En la PRIMERA diapositiva IZQUIERDA no se consume: así llega a MainActivity y lleva a
+            // la barra lateral, como desde el borde de cualquier fila.
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (index > 0) { show(index - 1); return true }
             KeyEvent.KEYCODE_DPAD_RIGHT -> { if (index < slides.size - 1) show(index + 1); return true }
         }
         return super.onKeyDown(keyCode, event)

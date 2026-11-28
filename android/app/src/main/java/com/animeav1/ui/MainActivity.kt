@@ -5,7 +5,10 @@ import android.os.Bundle
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewTreeObserver
-import android.widget.Button
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.HorizontalScrollView
 import android.widget.ScrollView
 import android.widget.TextView
@@ -35,10 +38,14 @@ import kotlinx.coroutines.launch
 
 class MainActivity : FragmentActivity() {
 
-    private lateinit var tabHome:     Button
-    private lateinit var tabCatalog:  Button
-    private lateinit var tabSchedule: Button
-    private lateinit var tabMyList:   Button
+    /**
+     * Barra lateral (ver activity_main). Las cuatro SECCIONES van en este orden, el mismo que
+     * `tabTags`/`lastFocus[]`/`newFragment`: su índice es el de la sección.
+     */
+    private lateinit var navSections: List<View>
+    private lateinit var navRail: ViewGroup
+    private lateinit var navScrim: View
+    private var navOpen = false
     private var activeTab = 0
 
     private val tabTags = arrayOf("home", "catalog", "schedule", "mylist")
@@ -50,13 +57,11 @@ class MainActivity : FragmentActivity() {
     // Last focused view inside each section, so returning to a tab restores where you were.
     private val lastFocus = arrayOfNulls<FocusMemory>(4)
     private var focusListener: ViewTreeObserver.OnGlobalFocusChangeListener? = null
+    private var navFocusListener: ViewTreeObserver.OnGlobalFocusChangeListener? = null
 
-    /** Acciones globales de la barra. NO son pestañas: no entran en `tabTags` ni en `lastFocus[]`. */
-    private lateinit var actionSearch: Button
-    /** El contenedor del avatar: es lo focusable y lo que lleva el aro de foco. */
-    private lateinit var actionProfile: View
-    /** El círculo con la inicial, dentro del contenedor. Lo tiñe `ProfileAvatars`. */
-    private lateinit var actionProfileAvatar: TextView
+    /** El círculo con la inicial del perfil activo, en la barra lateral. Lo tiñe `ProfileAvatars`. */
+    private lateinit var navAvatar: TextView
+    private lateinit var navProfileName: TextView
 
     /** "¿Cerrar la app?" — BACK en esta pantalla cierra, así que se pregunta antes. */
     private lateinit var exitConfirm: ExitConfirm
@@ -68,27 +73,44 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        tabHome     = findViewById(R.id.tab_home)
-        tabCatalog  = findViewById(R.id.tab_catalog)
-        tabSchedule = findViewById(R.id.tab_schedule)
-        tabMyList   = findViewById(R.id.tab_mylist)
-
-        actionSearch        = findViewById(R.id.action_search)
-        actionProfile       = findViewById(R.id.action_profile)
-        actionProfileAvatar = findViewById(R.id.action_profile_avatar)
-
-        // Buscar desde cualquier pestaña, no solo desde el Catálogo.
-        actionSearch.setOnClickListener {
+        navRail  = findViewById(R.id.nav_rail)
+        navScrim = findViewById(R.id.nav_scrim)
+        navSections = listOf(
+            setUpNavItem(R.id.nav_home,     R.drawable.ic_home,     R.string.tab_home)     { openSection(0) },
+            setUpNavItem(R.id.nav_catalog,  R.drawable.ic_catalog,  R.string.tab_catalog)  { openSection(1) },
+            setUpNavItem(R.id.nav_schedule, R.drawable.ic_schedule, R.string.tab_schedule) { openSection(2) },
+            setUpNavItem(R.id.nav_mylist,   R.drawable.ic_list,     R.string.tab_mylist)   { openSection(3) }
+        )
+        // Buscar desde cualquier sección, no solo desde el Catálogo.
+        setUpNavItem(R.id.nav_search, R.drawable.ic_search, R.string.search) {
             startActivity(Intent(this, SearchActivity::class.java))
         }
-        // El engranaje y el avatar abren los mismos AJUSTES del perfil (perfiles, copia,
-        // actualizaciones). El engranaje existe porque nada decía que el avatar abriera ajustes.
-        findViewById<View>(R.id.action_settings).setOnClickListener {
+        // Ajustes del perfil (perfiles, copia, actualizaciones). Lo abren el engranaje y el avatar.
+        setUpNavItem(R.id.nav_settings, R.drawable.ic_settings, R.string.settings) {
             startActivity(Intent(this, ProfileSettingsActivity::class.java))
         }
-        actionProfile.setOnClickListener {
+        val navProfile = findViewById<View>(R.id.nav_profile)
+        navAvatar      = navProfile.findViewById(R.id.nav_avatar)
+        navProfileName = navProfile.findViewById(R.id.nav_label)
+        navProfile.setOnClickListener {
             startActivity(Intent(this, ProfileSettingsActivity::class.java))
         }
+        navProfile.contentDescription = getString(R.string.settings)
+        // ⚠️ Los extremos de la barra apuntan a sí mismos: sin eso, ARRIBA desde el perfil o ABAJO
+        // desde Ajustes no encontraban nada en la columna y `FocusFinder` se llevaba el foco al
+        // contenido por geometría.
+        navProfile.nextFocusUpId = R.id.nav_profile
+        findViewById<View>(R.id.nav_settings).nextFocusDownId = R.id.nav_settings
+
+        // La barra se abre mientras el foco está dentro y se pliega al salir, mire quien mire.
+        // ⚠️ Solo tras la primera pulsación: al arrancar, antes de que Inicio tenga nada enfocable,
+        // el sistema da el foco al primer elemento de la barra, y abrirla ahí sería un parpadeo de
+        // la barra abierta que nadie ha pedido.
+        navFocusListener = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
+            setNavOpen(keyTicks > 0 && newFocus != null && isDescendantOf(newFocus, navRail))
+        }
+        navRail.viewTreeObserver.addOnGlobalFocusChangeListener(navFocusListener)
+
         // El avatar se pinta con el perfil activo: es lo que dice "estás en Ana", sin gastar una
         // pestaña ni depender de entrar en Mi Lista.
         // ⚠️ Nombre y color se COMBINAN: leer el color aparte dejaba el avatar con el color anterior
@@ -97,7 +119,10 @@ class MainActivity : FragmentActivity() {
         lifecycleScope.launch {
             ProfileManager.activeName
                 .combine(ProfileManager.activeColorIndex) { name, color -> name to color }
-                .collect { (name, color) -> ProfileAvatars.paint(actionProfileAvatar, name, color) }
+                .collect { (name, color) ->
+                    ProfileAvatars.paint(navAvatar, name, color)
+                    navProfileName.text = name
+                }
         }
 
         // Cambiar de perfil devuelve a Inicio: las otras pestañas siguen enseñando el contenido de
@@ -115,11 +140,6 @@ class MainActivity : FragmentActivity() {
                 }
             }
         }
-
-        tabHome.setOnClickListener     { selectTab(0) }
-        tabCatalog.setOnClickListener  { selectTab(1) }
-        tabSchedule.setOnClickListener { selectTab(2) }
-        tabMyList.setOnClickListener   { selectTab(3) }
 
         // Continuously remember the last focused view within the visible section.
         val container = findViewById<View>(R.id.fragment_container)
@@ -201,6 +221,7 @@ class MainActivity : FragmentActivity() {
         focusListener?.let {
             findViewById<View>(R.id.fragment_container)?.viewTreeObserver?.removeOnGlobalFocusChangeListener(it)
         }
+        navFocusListener?.let { navRail.viewTreeObserver.removeOnGlobalFocusChangeListener(it) }
         super.onDestroy()
     }
 
@@ -216,71 +237,135 @@ class MainActivity : FragmentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN) keyTicks++
         val container = findViewById<View>(R.id.fragment_container)
-        if (event.action == KeyEvent.ACTION_DOWN && container != null) {
-            val focused = currentFocus
-            when (event.keyCode) {
-                // BACK **sube un nivel** por la misma escalera que ARRIBA (rejilla → menú de la
-                // sección → pestañas) y solo pregunta si cerrar cuando ya no queda nivel al que
-                // subir. Antes preguntaba desde cualquier punto: metido en la fila 15 del catálogo,
-                // BACK sacaba el overlay de cerrar y la única forma de llegar a las pestañas era
-                // pulsar ARRIBA una vez por fila.
-                //
-                // A diferencia de ARRIBA, aquí se salta de golpe: no se recorre el scroll. El scroll
-                // se deja donde estaba y `lastFocus[]` devuelve al usuario a la misma tarjeta cuando
-                // vuelve a bajar.
-                KeyEvent.KEYCODE_BACK -> {
-                    if (exitConfirm.isVisible) return exitConfirm.onBack()
-                    if (focused != null && isDescendantOf(focused, container)) {
-                        // Estando ya EN el menú, el siguiente nivel son las pestañas. ⚠️ Antes la
-                        // condición era "el foco está dentro de un RecyclerView", que valía cuando el
-                        // menú del Catálogo era un EditText: al pasar a ser la fila de chips —que es un
-                        // RecyclerView— el menú se re-enfocaba a sí mismo y BACK dejaba de subir.
-                        val menu = sectionMenu(container)
-                        val inMenu = hasAncestorId(focused, R.id.section_menu)
-                        if (!inMenu && menu != null && menu.requestFocus()) return true
-                        activeTabButton().requestFocus()
-                        return true
-                    }
-                    // Ya en la barra de pestañas (o sin foco): el siguiente nivel es salir.
-                    return exitConfirm.onBack()
+        if (event.action != KeyEvent.ACTION_DOWN || container == null) return super.dispatchKeyEvent(event)
+        val focused = currentFocus
+        val inContent = focused != null && isDescendantOf(focused, container)
+        val inNav = focused != null && isDescendantOf(focused, navRail)
+        when (event.keyCode) {
+            // BACK **sube un nivel**: rejilla → menú de la sección → barra lateral, y solo pregunta
+            // si cerrar cuando ya no queda nivel. Salta de golpe, sin recorrer el scroll: el scroll
+            // se queda donde estaba y `lastFocus[]` devuelve al usuario a la misma tarjeta.
+            KeyEvent.KEYCODE_BACK -> {
+                if (exitConfirm.isVisible) return exitConfirm.onBack()
+                if (inContent) {
+                    // ⚠️ Estando ya EN el menú, el siguiente nivel es la barra: la condición es
+                    // "no estar dentro de section_menu", no "estar dentro de un RecyclerView" (el
+                    // menú del Catálogo es una fila de chips, o sea un RecyclerView).
+                    val menu = sectionMenu(container)
+                    val inMenu = hasAncestorId(focused!!, R.id.section_menu)
+                    if (!inMenu && menu != null && menu.requestFocus()) return true
+                    activeNavItem().requestFocus()
+                    return true
                 }
-                // Down from a tab restores where you last were in this section (focus memory),
-                // falling back to the first menu item on a section you haven't entered yet.
-                KeyEvent.KEYCODE_DPAD_DOWN -> {
-                    if (focused != null && isTabButton(focused)) {
-                        if (restoreRememberedFocus()) return true
-                        if (firstFocusable(container)?.requestFocus() == true) return true
-                        // Nothing focusable below (empty Inicio, section still loading): keep the
-                        // focus on the tab instead of dropping it on an invisible container.
-                        return true
-                    }
+                // Ya en la barra (o sin foco): el siguiente nivel es salir.
+                return exitConfirm.onBack()
+            }
+            // DERECHA desde la barra entra en la sección. Si el elemento es OTRA sección, primero
+            // la abre: llegar a "Catálogo" y pulsar DERECHA no puede meterte en Inicio.
+            KeyEvent.KEYCODE_DPAD_RIGHT -> if (inNav) {
+                val section = navSections.indexOf(focused)
+                if (section >= 0 && section != activeTab) selectTab(section)
+                enterContent(container)
+                return true
+            }
+            // IZQUIERDA en el borde izquierdo del contenido va a la barra, a la sección activa.
+            // Primero se deja actuar a las vistas (el banner de Inicio cambia de diapositiva con
+            // IZQUIERDA): solo lo que nadie consume y no tiene a dónde ir dentro sale a la barra.
+            // ⚠️ "No tiene a dónde ir" incluye que la búsqueda de foco devuelva la MISMA vista:
+            // es lo que hace `RowLayoutManager` en el extremo de una fila de Inicio para que el foco
+            // no salte a otra fila.
+            KeyEvent.KEYCODE_DPAD_LEFT -> if (inContent) {
+                if (super.dispatchKeyEvent(event)) return true
+                val next = focused!!.focusSearch(View.FOCUS_LEFT)
+                if (next == null || next === focused || !isDescendantOf(next, container)) {
+                    activeNavItem().requestFocus()
+                    return true
                 }
-                // Up moves grid → section menu → tabs (symmetric with going down).
-                KeyEvent.KEYCODE_DPAD_UP -> {
-                    if (focused != null && isDescendantOf(focused, container)) {
-                        if (!ancestorCanScrollUp(focused, container)) {
-                            val up = focused.focusSearch(View.FOCUS_UP)
-                            if (up == null || !isDescendantOf(up, container)) {
-                                activeTabButton().requestFocus()
-                                return true
-                            }
-                        }
-                    }
-                }
+                return false
+            }
+            // ARRIBA/ABAJO no salen del contenido hacia la barra por geometría: la barra es una
+            // columna a la izquierda y `FocusFinder` la elegía a veces desde la fila de arriba.
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (inContent) {
+                if (super.dispatchKeyEvent(event)) return true
+                val dir = if (event.keyCode == KeyEvent.KEYCODE_DPAD_UP) View.FOCUS_UP else View.FOCUS_DOWN
+                val next = focused!!.focusSearch(dir)
+                if (next != null && !isDescendantOf(next, container)) return true
+                return false
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /**
+     * Entra en la sección activa: donde el usuario la dejó (memoria de foco) o, si no ha entrado
+     * todavía, en su primer elemento. Si no hay nada enfocable (Inicio vacío, sección cargando) el
+     * foco se queda en la barra en vez de caer en un contenedor invisible.
+     */
+    private fun enterContent(container: View) {
+        // El fragment recién mostrado aún no se ha maquetado: se reintenta tras el layout.
+        if (restoreRememberedFocus()) return
+        if (entryPoint(container)?.requestFocus() == true) return
+        container.post { if (!restoreRememberedFocus()) entryPoint(container)?.requestFocus() }
+    }
+
+    /**
+     * Dónde se entra en una sección que aún no tiene foco recordado: la opción ACTIVA de su menú
+     * (el día seleccionado del Horario, la sub-lista de Mi Lista) y, si no hay menú, el primer
+     * elemento. Entrar por la primera opción del menú dejaba al usuario en LUNES con el día de hoy
+     * seleccionado tres botones más allá.
+     */
+    private fun entryPoint(container: View): View? {
+        val focusables = ArrayList<View>()
+        container.addFocusables(focusables, View.FOCUS_DOWN)
+        return focusables.firstOrNull { it.isSelected && canHostFocus(it) && hasAncestorId(it, R.id.section_menu) }
+            ?: firstFocusable(container)
+    }
+
+    /**
+     * Abre o pliega la barra lateral. Abierta, se ensancha POR ENCIMA del contenido (no lo empuja:
+     * re-maquetar la rejilla en cada pulsación sería caro y haría saltar las tarjetas), enseña los
+     * nombres y oscurece el contenido con `nav_scrim`.
+     */
+    private fun setNavOpen(open: Boolean) {
+        if (open == navOpen) return
+        navOpen = open
+        TransitionManager.beginDelayedTransition(
+            navRail.parent as ViewGroup,
+            AutoTransition().setDuration(160).excludeTarget(R.id.fragment_container, true)
+        )
+        navRail.layoutParams = navRail.layoutParams.apply {
+            width = resources.getDimensionPixelSize(if (open) R.dimen.nav_rail_width_open else R.dimen.nav_rail_width)
+        }
+        for (i in 0 until navRail.childCount) {
+            navRail.getChildAt(i).findViewById<View>(R.id.nav_label)?.visibility = if (open) View.VISIBLE else View.GONE
+        }
+        navScrim.visibility = View.VISIBLE
+        navScrim.animate().alpha(if (open) 1f else 0f).setDuration(160)
+            .withEndAction { if (!navOpen) navScrim.visibility = View.GONE }.start()
+    }
+
+    /** Pone icono, nombre y acción a un elemento de la barra (incluido con `view_nav_item`). */
+    private fun setUpNavItem(id: Int, icon: Int, label: Int, onClick: () -> Unit): View {
+        val item = findViewById<View>(id)
+        item.findViewById<ImageView>(R.id.nav_icon).setImageResource(icon)
+        item.findViewById<TextView>(R.id.nav_label).setText(label)
+        item.contentDescription = getString(label)
+        item.setOnClickListener { onClick() }
+        return item
+    }
+
+    /** CENTRO sobre una sección: la abre y entra en ella, como DERECHA. */
+    private fun openSection(index: Int) {
+        selectTab(index)
+        enterContent(findViewById(R.id.fragment_container))
     }
 
     /** Salto a Catálogo desde fuera (el estado vacío de Inicio). Pasa por `selectTab` para que la
      *  pestaña quede marcada y el foco recordado siga funcionando. */
     fun openCatalogTab() {
         selectTab(1)
-        tabCatalog.requestFocus()
+        navSections[1].requestFocus()
     }
-
-    private fun isTabButton(v: View) =
-        v === tabHome || v === tabCatalog || v === tabSchedule || v === tabMyList
 
     /** Walks up from a focused view to the direct child of the RecyclerView containing it. */
     private fun recyclerItemOf(view: View, root: View): View? {
@@ -369,12 +454,7 @@ class MainActivity : FragmentActivity() {
         return false
     }
 
-    private fun activeTabButton() = when (activeTab) {
-        0    -> tabHome
-        2    -> tabSchedule
-        3    -> tabMyList
-        else -> tabCatalog
-    }
+    private fun activeNavItem(): View = navSections[activeTab]
 
     /**
      * Show the chosen section, keeping the others alive (hidden) so their state — filters,
@@ -392,7 +472,12 @@ class MainActivity : FragmentActivity() {
         } else {
             tx.show(target)
         }
-        tx.commit()
+        // ⚠️ `commitNow` y no `commit`: quien llama (DERECHA/CENTRO en la barra) busca a
+        // continuación qué enfocar en la sección nueva. Con `commit`, asíncrono, la transacción aún
+        // no se había aplicado: se enfocaba algo de la sección VIEJA, que se escondía un instante
+        // después expulsando el foco, y Android se lo daba al primer elemento de la ventana (el
+        // perfil, arriba del todo en la barra).
+        tx.commitNow()
         activeTab = index
         updateTabStyle()
     }
@@ -413,7 +498,7 @@ class MainActivity : FragmentActivity() {
         lastFocus.fill(null)
         if (activeTab != 0) {
             selectTab(0)
-            tabHome.requestFocus()
+            navSections[0].requestFocus()
         }
         // Y que Inicio recoloque el foco como en una entrada nueva: las secciones locales de la otra
         // persona aparecen ARRIBA y empujan fuera de pantalla lo que estuviera enfocado.
@@ -428,9 +513,6 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun updateTabStyle() {
-        tabHome.isSelected     = (activeTab == 0)
-        tabCatalog.isSelected  = (activeTab == 1)
-        tabSchedule.isSelected = (activeTab == 2)
-        tabMyList.isSelected   = (activeTab == 3)
+        navSections.forEachIndexed { i, item -> item.isSelected = (i == activeTab) }
     }
 }

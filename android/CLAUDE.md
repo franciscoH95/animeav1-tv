@@ -1324,7 +1324,7 @@ queda `MainActivity → ProfilesActivity`). Al volver de recientes tampoco se ve
 
 ## Navegación entre secciones (`MainActivity`)
 
-**4 tabs arriba** (Inicio/Catálogo/Horario/MiLista; **Inicio es el aterrizaje**, `activeTab=0`) +
+**Barra lateral** con 4 secciones (Inicio/Catálogo/Horario/MiLista; **Inicio es el aterrizaje**, `activeTab=0`) +
 `R.id.fragment_container`. Catálogo/Horario/MiLista son **coherentes** (menú + grilla); el **Inicio**
 (`ui/home/HomeFragment`) son **filas horizontales**, en este orden: *Continuar viendo* (reanuda directo
 en el reproductor con los extras derivados de `favorite_series` + `autoResume=true`), *Mi lista · Viendo*,
@@ -1460,44 +1460,38 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
   que volver a bajar toda la página en CADA intento.
 - El **estado vacío accionable** (botón "Explorar el catálogo") sale solo si están vacías las tres
   filas locales **y** las tres de catálogo; mientras una carga, no. Antes alguien que solo hubiera
-  guardado series en *Por ver* leía "Aún no has empezado a ver nada" con su lista llena. ⚠️ Al añadir/mover un
-tab hay que actualizar **todos** los arrays/índices: `tabTags`, `lastFocus[]`, `isTabButton`,
-`activeTabButton`, `newFragment`, `updateTabStyle`.
+  guardado series en *Por ver* leía "Aún no has empezado a ver nada" con su lista llena. ⚠️ Al añadir/mover una
+sección hay que actualizar **todos** los arrays/índices: `tabTags`, `lastFocus[]`, `navSections`
+(su orden ES el índice de la sección), `newFragment`.
 
-**Jerarquía de pestañas** (`tab_background` / `subtab_background`): en la barra principal el FOCO
-va con relleno de acento y la pestaña ACTIVA sin foco solo con un subrayado; el segundo nivel (días
-del Horario, sub-listas de Mi Lista) es más ligero —foco con aro fino, activa con texto en acento y
-subrayado fino—. Antes la activa iba siempre rellena y competía con el foco, y los dos niveles eran
-las mismas píldoras moradas. El subrayado es un trazo con los otros lados fuera (insets negativos):
+**Jerarquía de navegación**: la barra lateral es el primer nivel (foco = píldora de acento, sección
+activa = icono en acento); el segundo nivel (días del Horario, sub-listas de Mi Lista,
+`subtab_background`) es más ligero —foco con aro fino, activa con texto en acento y subrayado
+fino—. `tab_background` ya solo lo usa el botón Reintentar del Horario. El subrayado es un trazo con los otros lados fuera (insets negativos):
 `gravity` en layer-list es de API 23.
-
-**Ajustes visibles:** un engranaje (`action_settings`) entre BUSCAR y el avatar abre lo mismo que el
-avatar (perfiles, copia, actualizaciones): nada decía que el avatar abriera ajustes.
 
 **Título completo al enfocar** (`ui/CardTitle.kt`, `showFullTitleWhileFocused`, en los 7 adapters de
 tarjeta con título): si el título se cortó, pasa a una línea que se desplaza y vuelve al perder el
 foco. ⚠️ Se fija la ALTURA antes de pasar a una línea, o la tarjeta encogería y la fila saltaría.
 El catálogo no trae el título en español (`aka` solo está en la ficha), por eso no se usa ese.
 
-**Acciones globales de la barra** (a la derecha del hueco flexible, fuera de `tabTags`/`lastFocus[]`/
-`isTabButton`): **BUSCAR**, el **avatar** del perfil activo y el **reloj**. El reloj es un `TextClock`
-—una TV no tiene barra de estado, así que la hora no estaba en ninguna parte del sistema—: se
-suscribe él solo a `ACTION_TIME_TICK`/`TIME_CHANGED`/`TIMEZONE_CHANGED` y solo mientras está pegado a
-la ventana, así que no hay ningún loop que arrancar ni cancelar. Lleva `format12Hour` **y**
-`format24Hour`: `TextClock` elige según el ajuste del aparato, y sin segundos a propósito (con
-segundos el tick pasa de un minuto a 1 s). ⚠️ **No focusable**: no hace nada al pulsarlo y sería una
-parada muerta al final de la cadena BUSCAR → avatar.
-⚠️ **El avatar es un `FrameLayout` con el círculo dentro, no un `TextView` suelto**, y el aro de foco
-va en el CONTENEDOR: el círculo se tiñe con `setColorFilter` (SRC_IN) para tomar el color del perfil,
-así que un trazo dentro del mismo drawable saldría del mismo color y no se vería — el avatar era lo
-único de la barra que no se resaltaba al enfocarlo. El aro (`avatar_focus_ring`) sigue el criterio de
-`tab_background`: 2dp de `@color/focus_stroke` y nada el resto del tiempo. El contenedor mide 40dp,
-como las pestañas y BUSCAR, así que el alto de la barra no cambia. ⚠️ `MainActivity` guarda las **dos**
-vistas: `actionProfile` (el contenedor, que lleva el clic y el foco) y `actionProfileAvatar` (el
-círculo, que es lo que pinta `ProfileAvatars`).
-⚠️ El avatar es el último focusable de la barra, así que lleva `nextFocusRight` **a sí mismo**: sin
-eso, DERECHA no encontraba nada a la derecha —el reloj no es focusable— y `FocusFinder` se llevaba el
-foco ABAJO, a una tarjeta del contenido; una pulsación hacia la derecha acababa fuera de la barra.
+**Barra lateral de navegación** (`nav_rail` en `activity_main`, como Netflix / Disney+ / Apple TV;
+sustituye a la barra de pestañas de arriba, que se comía 52dp de alto en todas las pantallas).
+De arriba abajo: **perfil** (avatar + nombre; abre los ajustes del perfil), **Buscar**, las cuatro
+**secciones**, **Ajustes** y el **reloj**.
+- **Plegada** (`nav_rail_width`, 72dp) solo enseña iconos; la sección activa va en acento
+  (`isSelected`, `color/nav_item_color`). Con el foco dentro se **abre** (`nav_rail_width_open`) con
+  los nombres, POR ENCIMA del contenido —no lo empuja: re-maquetar las rejillas en cada pulsación
+  sería caro— y `nav_scrim` oscurece lo de debajo. La abre/pliega `setNavOpen` desde un listener de
+  foco global. ⚠️ Solo tras la primera pulsación (`keyTicks > 0`): al arrancar, antes de que Inicio
+  tenga nada enfocable, el sistema da el foco al primer elemento de la barra y abrirla ahí era un
+  parpadeo que nadie había pedido.
+- El foco va con una píldora de acento (`nav_item_bg`). Los extremos (perfil arriba, Ajustes abajo)
+  apuntan su `nextFocusUp/Down` a sí mismos: sin eso `FocusFinder` se escapaba al contenido.
+- **El reloj** es un `TextClock` (una TV no tiene barra de estado): se suscribe solo al tick del
+  sistema mientras está en la ventana, sin segundos. ⚠️ No focusable: sería una parada muerta.
+- El avatar se pinta con `ProfileAvatars` combinando nombre y color del perfil activo.
+
 La búsqueda es una pantalla aparte:
 `ui/browse/SearchActivity` (campo grande + búsqueda en vivo con debounce; **con la búsqueda vacía
 enseña "Populares ahora"** —`order=popular`, pedido aparte del `vm` para no mezclarse con la
@@ -1538,10 +1532,10 @@ onCreate se ignora porque la ventana aún no tiene foco), para que el teclado sa
   `OnGlobalFocusChangeListener` recuerda el último foco por tab (`lastFocus[]` guarda `FocusMemory`:
   la View **y su posición de adapter** si era item de RecyclerView; al restaurar se prefiere
   `findViewHolderForAdapterPosition` porque la View puede haberse re-bindeado a otro ítem).
-- **BACK sube un nivel** (`MainActivity.dispatchKeyEvent`): rejilla → menú de la sección → pestañas →
-  y solo entonces pregunta si cerrar. El "menú" es la fila de controles de la cabecera, marcada en
+- **BACK sube un nivel** (`MainActivity.dispatchKeyEvent`): rejilla → menú de la sección → barra
+  lateral (la sección activa) → y solo entonces pregunta si cerrar. El "menú" es la fila de controles de la cabecera, marcada en
   cada layout con **`@id/section_menu`** (filtros del Catálogo, días del Horario, sub-listas de Mi
-  Lista); Inicio no la tiene, así que va derecho a las pestañas.
+  Lista); Inicio no la tiene, así que va derecho a la barra.
   ⚠️ Marcado explícito y no heurística. Antes era "el primer focusable que no vive dentro de un
   RecyclerView", que funcionaba **solo** porque el Catálogo tenía un `EditText` de búsqueda: al
   quitarlo, su primer focusable pasó a ser un chip de filtro —que sí vive en un RecyclerView— y BACK
@@ -1556,11 +1550,24 @@ onCreate se ignora porque la ventana aún no tiene foco), para que el teclado sa
   los tabs se ocultan con `hide()`, no se destruyen, así que un findViewById encontraría el menú de
   otra sección. ⚠️ Salta de golpe: NO recorre el scroll (antes preguntaba cerrar desde
   cualquier punto, y desde la fila 15 del catálogo la única salida era pulsar ARRIBA una vez por fila).
-- **Navegación D-pad simétrica:** ABAJO desde un tab → primer ítem del menú (o el foco recordado);
-  ABAJO desde el menú → grilla; ARRIBA desde la grilla → menú (no salta el menú); ARRIBA desde el menú → tab.
-  Implementado con `focusSearch(FOCUS_UP)` + `addFocusables`, no con `replace`. ⚠️ Si la sección no tiene
-  nada enfocable (Inicio vacío, sección cargando), ABAJO **se queda en el tab** (`firstFocusable` ignora
-  scroll-containers pelados y RecyclerViews vacíos; `fragment_container` ya NO es focusable).
+- **Navegación con la barra lateral** (`dispatchKeyEvent`):
+  - **DERECHA desde la barra** entra en la sección: donde se dejó (`lastFocus[]`) o, la primera vez,
+    por la opción ACTIVA de su menú (`entryPoint`: el día de hoy en el Horario, la sub-lista en Mi
+    Lista; sin menú, el primer elemento). Si el elemento es OTRA sección, primero la abre: llegar a
+    "Catálogo" y pulsar DERECHA no puede meterte en Inicio. CENTRO hace lo mismo.
+  - **IZQUIERDA en el borde izquierdo del contenido** va a la barra, a la sección activa. Primero se
+    deja actuar a las vistas (el banner cambia de diapositiva con IZQUIERDA; en la PRIMERA no la
+    consume, para que salga a la barra) y solo sale lo que nadie consume y no tiene a dónde ir.
+    ⚠️ "No tiene a dónde ir" incluye que `focusSearch` devuelva la MISMA vista: es lo que hace
+    `RowLayoutManager` en el extremo de una fila de Inicio.
+  - **ARRIBA/ABAJO no salen del contenido a la barra** por geometría (la barra es una columna a la
+    izquierda y `FocusFinder` la elegía a veces): si el destino está fuera, se consume la tecla.
+  - ⚠️ `selectTab` usa **`commitNow`**, no `commit`: tras cambiar de sección se busca en el acto qué
+    enfocar, y con `commit` (asíncrono) se enfocaba algo de la sección VIEJA, que se escondía un
+    instante después expulsando el foco al primer elemento de la ventana (el perfil de la barra).
+  - Si la sección no tiene nada enfocable (Inicio vacío, cargando), el foco **se queda en la barra**
+    (`firstFocusable` ignora scroll-containers pelados y RecyclerViews vacíos; `fragment_container`
+    NO es focusable).
 - **⚠️ Abrir detalle de serie:** SIEMPRE con `startActivity(SeriesActivity)`. **Nunca** `replace(R.id.fragment_container, ...)`
   desde un fragment de tab — reemplazaría el contenedor de los fragments vivos y rompería el show/hide.
   (Catálogo, Horario y Mi Lista ya lo hacen con SeriesActivity.) El contenedor de `SeriesActivity` se llama

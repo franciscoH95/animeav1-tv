@@ -9,6 +9,9 @@
     <!-- TV overscan-safe margins (~5% / ~3%). Content (grids + headers) keeps these from the edges. -->
     <dimen name="tv_safe_h">48dp</dimen>
     <dimen name="tv_safe_v">24dp</dimen>
+    <!-- Barra lateral de navegación: plegada (solo iconos) y abierta (con nombres). -->
+    <dimen name="nav_rail_width">72dp</dimen>
+    <dimen name="nav_rail_width_open">232dp</dimen>
     <!-- Tarjeta de siguiente episodio: ANCHO FIJO. Con wrap_content medía lo que el texto de la cuenta
          atrás, y "…en 10s" es más ancho que "…en 9s": la tarjeta cambiaba de tamaño cada segundo. -->
     <dimen name="next_card_width">280dp</dimen>
