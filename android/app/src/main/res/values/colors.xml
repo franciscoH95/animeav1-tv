@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg_dark">#FF121212</color>
+    <!-- Fondo y superficies TEÑIDOS de violeta (no grises neutros): es la mitad del "look" de Stremio y
+         hace juego con el acento. Escala de más oscuro a más claro: bg_dark < surface_low < surface
+         < surface_focused < surface_high. Los textos sí van en gris neutro. -->
+    <color name="bg_dark">#FF100E17</color>
+    <color name="surface_low">#FF17151F</color>
+    <color name="surface">#FF1C1A27</color>
+    <color name="surface_focused">#FF262335</color>
+    <color name="surface_high">#FF2A2738</color>
+    <color name="surface_stroke">#FF45415A</color>
     <color name="bg_card">#FF1E1E2E</color>
     <color name="bg_card_dark">#DD0D0D1A</color>
     <color name="bg_card_focused">#FF313144</color>
@@ -13,7 +21,7 @@
     <color name="accent_badge_bg">#557B6CF6</color>
     <color name="text_primary">#FFFFFFFF</color>
     <color name="text_secondary">#FFB0B0C0</color>
-    <color name="placeholder_color">#FF1E1E1E</color>
+    <color name="placeholder_color">#FF1C1A27</color>
     <!-- Fondo de la barra lateral: casi opaco, algo más claro que bg_dark para separarla. -->
-    <color name="nav_rail_bg">#F2161618</color>
+    <color name="nav_rail_bg">#F2161420</color>
 </resources>

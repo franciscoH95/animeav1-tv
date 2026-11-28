@@ -132,6 +132,11 @@ class SeriesFragment : Fragment() {
     private var lastBound: Series? = null
 
     companion object {
+        /** Tamaño al que se decodifica la portada para el fondo desenfocado (2:3, como la portada). */
+        private const val BLUR_DECODE_W = 18
+        private const val BLUR_DECODE_H = 27
+        private const val BLUR_ALPHA = 0.9f
+
         fun newInstance(slug: String, title: String) = SeriesFragment().apply {
             arguments = Bundle().also {
                 it.putString("slug", slug)
@@ -247,6 +252,7 @@ class SeriesFragment : Fragment() {
         // placeholder con su "play" gigante se leía como un fallo de carga. Muchas series recientes
         // no tienen backdrop (el CDN da 403).
         val backdrop = view.findViewById<ImageView>(R.id.series_backdrop)
+        backdrop.alpha = 1f  // la pudo atenuar showBlurredCover en un pintado anterior
         backdrop.load(series.backdropUrl) {
             crossfade(true)
             // Con tope de ANCHO y sin ampliar nunca (INEXACT): por debajo del tope `intrinsicWidth`
@@ -259,10 +265,13 @@ class SeriesFragment : Fragment() {
             listener(
                 onSuccess = { _, result ->
                     val sharp = AnimeImages.isSharpBanner(result.drawable.intrinsicWidth)
-                    if (!sharp) backdrop.setImageResource(R.drawable.banner_fallback)
+                    if (!sharp) showBlurredCover(backdrop, series.coverUrl)
                     showPoster(view, !sharp)
                 },
-                onError = { _, _ -> showPoster(view, true) }
+                onError = { _, _ ->
+                    showBlurredCover(backdrop, series.coverUrl)
+                    showPoster(view, true)
+                }
             )
         }
         view.findViewById<ImageView>(R.id.series_poster).load(series.coverUrl) {
@@ -511,6 +520,24 @@ class SeriesFragment : Fragment() {
             // Con cadencia semanal la fecha cae siempre dentro de los próximos 7 días, así que el
             // día de la semana orienta mejor que un "28/08" y ocupa menos.
             else -> getString(R.string.next_ep_on, DAY_FORMAT.format(Date(next)))
+        }
+    }
+
+    /**
+     * Sin backdrop nítido, el fondo del banner es la PORTADA desenfocada (como Apple TV), no un
+     * degradado plano: así la ficha se parece a la de una serie con backdrop en vez de ser otra
+     * pantalla. El desenfoque es decodificarla a [BLUR_DECODE_W]×[BLUR_DECODE_H] px y dejar que el
+     * `ImageView` la amplíe con filtrado bilineal: `RenderEffect` es API 31 (aquí minSdk 21) y Coil 2
+     * no trae transformación de blur. Va atenuada: es fondo, no imagen.
+     */
+    private fun showBlurredCover(backdrop: ImageView, coverUrl: String) {
+        if (coverUrl.isBlank()) { backdrop.setImageResource(R.drawable.banner_fallback); return }
+        backdrop.load(coverUrl) {
+            size(BLUR_DECODE_W, BLUR_DECODE_H)
+            precision(Precision.EXACT)
+            crossfade(true)
+            error(R.drawable.banner_fallback)
+            listener(onSuccess = { _, _ -> backdrop.alpha = BLUR_ALPHA })
         }
     }
 

@@ -15,7 +15,7 @@
             android:layout_height="72dp"
             android:orientation="horizontal"
             android:gravity="center_vertical"
-            android:background="#1A1A1A"
+            android:background="@color/surface_low"
             android:paddingHorizontal="@dimen/tv_safe_h">
 
             <ImageView

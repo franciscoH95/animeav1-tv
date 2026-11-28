@@ -9,6 +9,10 @@
   puntuación (`score_gold`), el verde del ✓ y el turquesa del spinner del reproductor (su tema no
   heredaba de `Theme.AnimeAV1`; ahora sí). Un dato que FALTA no se pinta: sin puntuación no hay
   "Sin calificación", como en Inicio.
+- **Fondo y superficies teñidos de violeta**, no grises neutros: `bg_dark` < `surface_low` <
+  `surface` < `surface_focused` < `surface_high` (+ `surface_stroke`), en `colors.xml`. Antes había
+  ~18 grises sueltos (#1E1E1E, #2A2A2A…) repartidos por los drawables; un color de fondo nuevo va a
+  esa escala, no a un hex suelto. Los textos sí van en gris neutro.
 - **Botones y pestañas en minúscula normal** ("Agregar a lista", "Lunes"). El `Button` de AppCompat
   pasa el texto a MAYÚSCULAS por defecto: lo apaga `Widget.AnimeAV1.Button` (en `buttonStyle` del
   tema). Las **etiquetas** cortas (NUEVO, ACTIVO, SIGUIENTE, SERVIDORES, SUBTITULADO/DOBLADO) sí van
@@ -57,9 +61,11 @@ izquierdo + rejilla derecha).
   ⚠️ La sección se queda **por debajo de la altura de pantalla a propósito**, para que asome la
   cabecera "Episodios N": si la primera pantalla se llena entera, en una TV nadie sabe que ABAJO
   lleva a alguna parte.
-  ⚠️ Si la serie no tiene un backdrop de buena resolución, el banner se queda en el **degradado
-  neutro** (`banner_fallback`). Antes caía a la portada recortada, que es estrecha y a lo ancho de
-  una TV salía pixelada. Muchas series recientes no tienen backdrop (el CDN da 403); los que hay
+  ⚠️ Si la serie no tiene un backdrop de buena resolución, el fondo del banner es la **portada
+  DESENFOCADA** (`showBlurredCover`, como Apple TV): decodificada a 18×27 px y ampliada por el
+  `ImageView` con filtrado bilineal —`RenderEffect` es API 31 y Coil 2 no trae blur—, atenuada
+  (`BLUR_ALPHA`). Sin portada, `banner_fallback`. Antes caía a la portada recortada NÍTIDA, que es
+  estrecha y a lo ancho de una TV salía pixelada: desenfocada eso deja de importar. Muchas series recientes no tienen backdrop (el CDN da 403); los que hay
   miden 1900×400 (alguno 1522×320), y uno de menos de `AnimeImages.MIN_BANNER_WIDTH_PX` (1200) se
   descarta igual. El `placeholder_backdrop` con su "play" gigante tampoco vale: se leía como un
   fallo de carga.

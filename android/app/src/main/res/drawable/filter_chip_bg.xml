@@ -18,7 +18,7 @@
     <!-- Focused, not active: dark bg + accent outline -->
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <solid android:color="#333333" />
+            <solid android:color="@color/surface_stroke" />
             <stroke android:width="2dp" android:color="@color/focus_stroke" />
             <corners android:radius="20dp" />
         </shape>
@@ -26,7 +26,7 @@
     <!-- Default -->
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="#2A2A2A" />
+            <solid android:color="@color/surface_high" />
             <corners android:radius="20dp" />
         </shape>
     </item>
