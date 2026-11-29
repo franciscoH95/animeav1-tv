@@ -3,10 +3,13 @@ package com.animeav1.ui.home
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AccelerateInterpolator
 import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
@@ -17,6 +20,7 @@ import androidx.core.content.ContextCompat
 import coil.load
 import com.animeav1.R
 import com.animeav1.data.AnimeImages
+import com.animeav1.data.TitleLogos
 import com.animeav1.data.model.Series
 import com.animeav1.ui.SoftGradient
 import com.animeav1.viewmodel.BannerViewModel
@@ -53,7 +57,9 @@ class HomeBannerView @JvmOverloads constructor(
         val title: String,
         val meta: String,
         val synopsis: String,
-        val backdropUrl: String
+        val backdropUrl: String,
+        /** Logo de título (ver TitleLogos); null = sin logo, título en texto. */
+        val logoUrl: String? = null
     )
 
     private val backdrop: ImageView
@@ -72,6 +78,13 @@ class HomeBannerView @JvmOverloads constructor(
     private var pendingTitle = ""
     private var pendingMeta = ""
     private var pendingSynopsis = ""
+    private var pendingLogo: String? = null
+
+    private val logo: ImageView
+    /** El logo de la serie que se enseña ya ha cargado: el título va en pequeño debajo. */
+    private var logoShown = false
+    private var lastWithControls = true
+    private val titleSizePx: Float
     private var swapping = false
 
     /** La vista previa que se está enseñando, o null si el hero está en modo recomendadas. */
@@ -94,6 +107,8 @@ class HomeBannerView @JvmOverloads constructor(
         synopsis = findViewById(R.id.banner_synopsis)
         controls = findViewById(R.id.banner_controls)
         dots = findViewById(R.id.banner_dots)
+        logo = findViewById(R.id.banner_logo)
+        titleSizePx = title.textSize
         val bg = ContextCompat.getColor(context, R.color.bg_dark)
         findViewById<View>(R.id.banner_scrim).background =
             SoftGradient.drawable(bg, SoftGradient.From.LEFT, maxAlpha = SCRIM_ALPHA, reach = SCRIM_REACH, hold = SCRIM_HOLD)
@@ -133,7 +148,7 @@ class HomeBannerView @JvmOverloads constructor(
         fitLines(withControls = false)
         contentDescription = p.title
         render(p.title, p.meta, p.synopsis, p.backdropUrl.takeUnless { sameImage },
-            animate = changedSeries, checkSharp = true)
+            animate = changedSeries, checkSharp = true, logoUrl = p.logoUrl)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -188,8 +203,10 @@ class HomeBannerView @JvmOverloads constructor(
         fitLines(withControls = true)
         contentDescription = series.title
         // Las recomendadas ya vienen filtradas por backdrop nítido: no hace falta volver a medir.
+        // El logo ya lo resolvió BannerViewModel al montar las diapositivas: aquí sale de la caché.
         render(series.title, metaLine(series.score, series.statusName, series.category),
-            series.synopsis, series.backdropUrl, animate, checkSharp = false)
+            series.synopsis, series.backdropUrl, animate, checkSharp = false,
+            logoUrl = TitleLogos.cached(series.malId)?.ifEmpty { null })
         updateDots()
         // Cambiar a mano también reinicia la cuenta: que no avance justo después de una pulsación.
         schedule()
@@ -198,8 +215,9 @@ class HomeBannerView @JvmOverloads constructor(
     /** @param backdropUrl null = dejar la imagen que hay; vacío = quitarla. */
     private fun render(
         titleText: String, metaText: String, synopsisText: String,
-        backdropUrl: String?, animate: Boolean, checkSharp: Boolean
+        backdropUrl: String?, animate: Boolean, checkSharp: Boolean, logoUrl: String?
     ) {
+        pendingLogo = logoUrl
         pendingTitle = titleText
         pendingMeta = metaText
         pendingSynopsis = synopsisText
@@ -229,6 +247,40 @@ class HomeBannerView @JvmOverloads constructor(
         title.text = pendingTitle
         meta.text = pendingMeta
         synopsis.text = pendingSynopsis
+        applyLogo(pendingLogo)
+    }
+
+    /**
+     * El logo va con el texto (dentro de `info`, así se funde con él al cambiar de serie). Mientras
+     * carga se queda el título grande: pasar al modo logo solo cuando HAY logo evita un hueco vacío,
+     * y si no carga (no tiene, sin red) no ha cambiado nada.
+     */
+    private fun applyLogo(url: String?) {
+        if (url == null) {
+            logo.tag = null
+            logo.setImageDrawable(null)
+            setLogoMode(false)
+            return
+        }
+        if (logo.tag == url && logoShown) return
+        logo.tag = url
+        setLogoMode(false)
+        logo.load(url) {
+            crossfade(true)
+            listener(
+                onSuccess = { _, _ -> if (logo.tag == url) setLogoMode(true) },
+                onError = { _, _ -> if (logo.tag == url) setLogoMode(false) }
+            )
+        }
+    }
+
+    private fun setLogoMode(on: Boolean) {
+        logoShown = on
+        logo.visibility = if (on) View.VISIBLE else View.GONE
+        title.setTextSize(TypedValue.COMPLEX_UNIT_PX, if (on) LOGO_TITLE_SP * resources.displayMetrics.scaledDensity else titleSizePx)
+        title.setTextColor(ContextCompat.getColor(context, if (on) R.color.text_secondary else R.color.text_primary))
+        title.setTypeface(null, if (on) Typeface.NORMAL else Typeface.BOLD)
+        fitLines(lastWithControls)
     }
 
     /**
@@ -268,8 +320,17 @@ class HomeBannerView @JvmOverloads constructor(
      * acaba.
      */
     private fun fitLines(withControls: Boolean) {
-        val titleLines = if (withControls) 1 else 2
-        val synopsisLines = 3
+        lastWithControls = withControls
+        // Con logo, el título es una línea pequeña bajo él. En el carrusel, además, la sinopsis baja a
+        // UNA línea y los controles se acercan: el logo (56dp) más el título pequeño ocupan ~37dp más
+        // que el título de una línea, y "Ver ficha" se salía del hero (medido; ver home_hero_logo_height).
+        // "Ver ficha" lleva a la sinopsis entera. La vista previa conserva sus tres líneas: cabe.
+        val titleLines = if (logoShown || withControls) 1 else 2
+        val synopsisLines = if (logoShown && withControls) 1 else 3
+        val controlsTop = ((if (logoShown) CONTROLS_TOP_LOGO_DP else CONTROLS_TOP_DP) * resources.displayMetrics.density).toInt()
+        (controls.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+            if (lp.topMargin != controlsTop) controls.layoutParams = lp.apply { topMargin = controlsTop }
+        }
         if (title.maxLines != titleLines) title.maxLines = titleLines
         if (synopsis.maxLines != synopsisLines) {
             synopsis.minLines = synopsisLines
@@ -316,6 +377,10 @@ class HomeBannerView @JvmOverloads constructor(
     companion object {
         private const val AUTO_ADVANCE_MS = 8_000L
         private const val INFO_FRACTION = 0.6f
+        private const val CONTROLS_TOP_DP = 14
+        private const val CONTROLS_TOP_LOGO_DP = 10
+        /** Tamaño del título del sitio cuando va bajo el logo. */
+        private const val LOGO_TITLE_SP = 16f
         private const val DOT_DP = 6
         private const val DOT_ACTIVE_DP = 20
         private const val DOT_GAP_DP = 6

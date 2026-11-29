@@ -7,6 +7,7 @@ import com.animeav1.ui.player.Av1Support
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.animeav1.data.AnimeRepository
+import com.animeav1.data.TitleLogos
 import com.animeav1.data.ProfileManager
 import com.animeav1.data.local.AppDatabase
 import com.animeav1.data.LocalRepository
@@ -29,6 +30,7 @@ class AnimeApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         AnimeRepository.init(this)
+        TitleLogos.init(this)
         // Antes de AppDatabase: en cuanto alguien consulte, LocalRepository preguntará por el
         // perfil activo, y sin init() el `lateinit` de las preferencias reventaría.
         ProfileManager.init(this)

@@ -342,6 +342,7 @@ object AnimeRepository {
             airingAnchor  = (m.optString("nextDate").takeIf { it.isNotBlank() && it != "null" }
                 ?: m.optString("startDate")).take(10),
             waitDays      = m.optInt("waitDays", 0),
+            malId         = m.optInt("malId", 0),
             startDate     = (m.optString("startDate") ?: "").take(4),
             episodes      = episodes,
             relations     = relations

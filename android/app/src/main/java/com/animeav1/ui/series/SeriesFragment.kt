@@ -1,5 +1,9 @@
 package com.animeav1.ui.series
 
+import android.graphics.Typeface
+import android.util.TypedValue
+import androidx.core.content.ContextCompat
+import com.animeav1.data.TitleLogos
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Rect
@@ -136,6 +140,8 @@ class SeriesFragment : Fragment() {
         private const val BLUR_DECODE_W = 18
         private const val BLUR_DECODE_H = 27
         private const val BLUR_ALPHA = 0.9f
+        /** Tamaño del título del sitio cuando va bajo el logo. */
+        private const val LOGO_TITLE_SP = 17f
 
         fun newInstance(slug: String, title: String) = SeriesFragment().apply {
             arguments = Bundle().also {
@@ -290,6 +296,7 @@ class SeriesFragment : Fragment() {
         }
 
         view.findViewById<TextView>(R.id.series_title).text    = series.title
+        bindTitleLogo(view, series)
         view.findViewById<TextView>(R.id.series_synopsis).text = series.synopsis
         bindSynopsisMore(view, series)
 
@@ -520,6 +527,31 @@ class SeriesFragment : Fragment() {
             // Con cadencia semanal la fecha cae siempre dentro de los próximos 7 días, así que el
             // día de la semana orienta mejor que un "28/08" y ocupa menos.
             else -> getString(R.string.next_ep_on, DAY_FORMAT.format(Date(next)))
+        }
+    }
+
+    /**
+     * El logo de título de la serie (como Stremio; ver TitleLogos), si tiene. Mientras se resuelve
+     * —o si no tiene, o no hay red— se queda el título grande de siempre: solo al CARGAR el logo pasa
+     * el título a una línea pequeña debajo, así nunca hay un hueco vacío.
+     */
+    private fun bindTitleLogo(view: View, series: Series) {
+        val logo = view.findViewById<ImageView>(R.id.series_logo) ?: return
+        val title = view.findViewById<TextView>(R.id.series_title) ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val url = TitleLogos.resolve(series.malId) ?: return@launch
+            if (logo.tag == url) return@launch   // bindSeries corre dos veces (caché + red)
+            logo.tag = url
+            logo.load(url) {
+                crossfade(true)
+                listener(onSuccess = { _, _ ->
+                    logo.isVisible = true
+                    title.setTextSize(TypedValue.COMPLEX_UNIT_SP, LOGO_TITLE_SP)
+                    title.setTypeface(null, Typeface.NORMAL)
+                    title.setTextColor(ContextCompat.getColor(requireContext(), R.color.text_secondary))
+                    title.maxLines = 1
+                })
+            }
         }
     }
 

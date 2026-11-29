@@ -45,6 +45,8 @@ izquierdo + rejilla derecha).
   imagen. ⚠️ **Sin portada cuando hay backdrop nítido** (`showPoster`, decidido en el listener de
   Coil): la imagen ya identifica la serie. Sin backdrop (muchas series recientes) la portada vuelve
   y el bloque de texto recupera sus márgenes, para que sobre el degradado se sepa qué serie es.
+- **Logo de título** encima del título (`bindTitleLogo`, 80dp; ver "Logo de título" en
+  navigation.md): al cargar, el título del sitio pasa a una línea pequeña debajo. Sin logo, nada cambia.
 - **Botón principal** (`SeriesCta`, mitad pura con tests): dice exactamente qué pasa al pulsarlo —
   "Reproducir", "Continuar · Ep 5", **"Reanudar · Ep 5 · quedan 12 min"** si ese episodio está a
   medias, o "Volver a ver"—. Los minutos salen de `progressMs` (posición y duración en ms del

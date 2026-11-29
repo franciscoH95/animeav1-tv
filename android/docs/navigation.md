@@ -41,10 +41,24 @@ en el reproductor con los extras derivados de `favorite_series` + `autoResume=tr
     Al cambiar de serie el texto sale y entra deslizándose (`swapText`; el último `render` gana si
     llega otro a mitad del fundido), el backdrop funde en `CROSSFADE_MS` y el punto activo se estira
     animado.
+  - **Logo de título** (como Stremio): `data/TitleLogos` resuelve `malId` (del sitio) → IMDb (ARM,
+    arm.haglund.dev) → PNG transparente de metahub (la infraestructura de imágenes de Stremio).
+    Medido el 2026-11-28 con el catálogo real: 18/20 de Recientes y 19/20 de Mejor valorados lo
+    tienen. El título del sitio se queda DEBAJO en pequeño: el logo es el nombre internacional y a
+    veces el de la franquicia ("JoJo's Bizarre Adventure" para *Steel Ball Run*), sin temporada. El
+    hero solo pasa a modo logo cuando el logo CARGA (sin logo o sin red: el título grande de
+    siempre). Las diapositivas se resuelven en `BannerViewModel` antes de publicarse (así salen de
+    caché, sin saltar del texto al logo); la vista previa, en el `previewJob` junto a la ficha. Una
+    petición a ARM por serie: el resultado se guarda en SharedPreferences `title_logos` (encontrado
+    30 días; "no tiene" 3 días; un fallo del servicio no se guarda). ⚠️ Servicios de terceros no
+    oficiales, y ven qué series se miran (solo el id público, sin datos del usuario).
   - ⚠️ **El texto tiene que caber en el alto FIJO del hero** (`fitLines`): el carrusel lleva además
     "Ver ficha" y los puntos, y con un título de dos líneas ("Steel Ball Run: JoJo no Kimyou na
     Bouken") el bloque se salía por abajo. En el carrusel: título a 1 línea y sinopsis a 2; en la
     vista previa (sin controles): 2 y 3. Medido en las 8 diapositivas: mismo margen inferior en todas.
+    Con LOGO el título es una línea pequeña y, en el carrusel, la sinopsis baja a 1 línea y los
+    controles se acercan (10dp): con el logo a 72dp el bloque medía 225dp en un hueco de 184 y "Ver
+    ficha" desaparecía; con 56dp acaba justo en el límite (medido con uiautomator).
   - **El foco inicial va al banner** si ya tiene recomendadas; si no (tardan unos segundos la primera
     vez), a *Continuar viendo* > listas > descubrir, y SUBE al banner cuando llegan solo si el usuario
     no ha pulsado nada desde entonces (`bannerFocusPendingAt` contra `keyTicks`). No cuenta para

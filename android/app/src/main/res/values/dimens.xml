@@ -46,6 +46,12 @@
     <!-- Donde empieza el texto del hero: el hero va a todo el ancho, POR DEBAJO de la barra lateral,
          así que su texto se alinea con las filas (nav_rail_width + tv_safe_h). -->
     <dimen name="home_hero_text_start">120dp</dimen>
+    <!-- Logo de título del hero (PNG de 800×310 de metahub: 56dp de alto → ~145dp de ancho).
+         ⚠️ Medido: con 72dp el bloque del carrusel (logo + título pequeño + meta + sinopsis +
+         controles) medía 225dp y caben 184 (home_hero_height − tv_safe_v − home_hero_text_bottom):
+         "Ver ficha" y los puntos se quedaban fuera. Ver HomeBannerView.fitLines. -->
+    <dimen name="home_hero_logo_height">56dp</dimen>
+    <dimen name="home_hero_logo_max_width">360dp</dimen>
     <!-- = home_hero_height - home_hero_overlap - home_rows_fade (los dimens no se pueden restar:
          cambiarlos juntos). El scroll empieza home_rows_fade más arriba: ese padding es donde se
          desvanece lo que asoma por encima del rótulo de la fila enfocada (ver SectionScrollView). -->
@@ -76,5 +82,8 @@
     <dimen name="series_poster_height">204dp</dimen>
     <dimen name="series_info_top">48dp</dimen>
     <dimen name="series_info_start">24dp</dimen>
+    <!-- Logo de título de la ficha: más grande que el del hero de Inicio, que va a alto fijo. -->
+    <dimen name="series_logo_height">80dp</dimen>
+    <dimen name="series_logo_max_width">420dp</dimen>
     <dimen name="series_section_gap">20dp</dimen>
 </resources>

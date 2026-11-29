@@ -31,7 +31,9 @@ data class Series(
      */
     val airingAnchor: String = "",
     /** Días entre episodios (`waitDays`). 0 = sin cadencia conocida. */
-    val waitDays: Int = 0
+    val waitDays: Int = 0,
+    /** Id de MyAnimeList (`malId`); 0 = no viene. Es la llave del logo de título ([com.animeav1.data.TitleLogos]). */
+    val malId: Int = 0
 ) {
     val statusName: String get() = when (status) {
         0    -> "Finalizado"

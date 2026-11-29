@@ -34,6 +34,20 @@
         android:paddingEnd="16dp"
         android:paddingBottom="@dimen/home_hero_text_bottom">
 
+        <!-- Logo de título (el nombre con su tipografía, como Stremio; ver TitleLogos). Con logo, el
+             título de abajo pasa a una línea pequeña: sigue diciendo el nombre del sitio (romaji) y
+             la temporada, que el logo no trae. Sin logo, el título grande de siempre. -->
+        <ImageView
+            android:id="@+id/banner_logo"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/home_hero_logo_height"
+            android:maxWidth="@dimen/home_hero_logo_max_width"
+            android:adjustViewBounds="true"
+            android:scaleType="fitStart"
+            android:layout_marginBottom="4dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/banner_title"
             android:layout_width="match_parent"

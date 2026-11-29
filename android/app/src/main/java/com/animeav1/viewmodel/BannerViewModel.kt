@@ -14,6 +14,7 @@ import com.animeav1.data.AnimeRepository
 import com.animeav1.data.LocalRepository
 import com.animeav1.data.ProfileManager
 import com.animeav1.data.Recommendations
+import com.animeav1.data.TitleLogos
 import com.animeav1.data.local.AppDatabase
 import com.animeav1.data.local.ListType
 import com.animeav1.data.model.CatalogFilter
@@ -102,6 +103,10 @@ class BannerViewModel(app: Application) : AndroidViewModel(app) {
                 .filterNotNull()
                 .forEach { if (out.size < Recommendations.MAX_SLIDES) out += it }
         }
+        // Los logos de título, ANTES de publicar las diapositivas: así el banner los saca de la
+        // caché al enseñar cada una (TitleLogos.cached) en vez de enseñar el título y saltar al logo.
+        // En paralelo y con su propio tope (5 s): uno que no contesta no retrasa más que eso.
+        out.map { async { TitleLogos.resolve(it.malId) } }.awaitAll()
         out
     }
 

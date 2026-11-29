@@ -40,6 +40,7 @@ import com.animeav1.viewmodel.LocalViewModel
 import kotlinx.coroutines.flow.collectLatest
 import com.animeav1.data.AnimeImages
 import com.animeav1.data.AnimeRepository
+import com.animeav1.data.TitleLogos
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
@@ -371,12 +372,17 @@ class HomeFragment : Fragment() {
             val series = runCatching { AnimeRepository.getSeries(seed.slug) }
                 .onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return@launch
             if (view?.findFocus() !== focused) return@launch
+            // El logo de título: una petición a ARM la primera vez por serie; luego, caché. Se vuelve
+            // a mirar el foco después: mientras contestaba, el usuario pudo moverse a otra tarjeta.
+            val logoUrl = TitleLogos.resolve(series.malId)
+            if (view?.findFocus() !== focused) return@launch
             val meta = HomeBannerView.metaLine(series.score, series.statusName, series.category)
             banner.showPreview(HomeBannerView.Preview(
                 series.title,
                 if (rv.adapter is ContinueAdapter) "${seed.meta}  ·  $meta" else meta,
                 series.synopsis,
-                series.backdropUrl
+                series.backdropUrl,
+                logoUrl
             ))
         }
     }

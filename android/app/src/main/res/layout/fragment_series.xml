@@ -92,6 +92,20 @@
                         android:layout_marginStart="@dimen/series_info_start"
                         android:layout_marginTop="@dimen/series_info_top">
 
+                        <!-- Logo de título (como Stremio; ver TitleLogos). Con logo, el título del sitio
+                             pasa a una línea pequeña debajo: dice el nombre en romaji y la temporada,
+                             que el logo (de la franquicia) no trae. -->
+                        <ImageView
+                            android:id="@+id/series_logo"
+                            android:layout_width="wrap_content"
+                            android:layout_height="@dimen/series_logo_height"
+                            android:maxWidth="@dimen/series_logo_max_width"
+                            android:adjustViewBounds="true"
+                            android:scaleType="fitStart"
+                            android:layout_marginBottom="6dp"
+                            android:importantForAccessibility="no"
+                            android:visibility="gone" />
+
                         <TextView
                             android:id="@+id/series_title"
                             android:layout_width="match_parent"
