@@ -56,17 +56,6 @@
             android:orientation="vertical"
             android:padding="40dp">
 
-            <!-- Fotograma del episodio que se está cargando: se reconoce de un vistazo qué va a
-                 sonar. Se esconde si el CDN no lo tiene (403). -->
-            <ImageView
-                android:id="@+id/ep_thumb_card"
-                android:layout_width="320dp"
-                android:layout_height="180dp"
-                android:layout_marginBottom="16dp"
-                android:scaleType="centerCrop"
-                android:background="@drawable/banner_bg"
-                android:contentDescription="@null" />
-
             <TextView
                 android:id="@+id/ep_badge"
                 android:layout_width="wrap_content"

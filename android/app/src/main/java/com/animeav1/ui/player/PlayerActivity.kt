@@ -373,14 +373,6 @@ class PlayerActivity : FragmentActivity() {
                 })
             }
         }
-        val thumb = findViewById<ImageView>(R.id.ep_thumb_card)
-        thumb.clipToOutline = true   // las esquinas del fondo; el atributo XML es de API 31
-        val thumbUrl = AnimeImages.episodeThumbFromCover(coverUrl, number)
-        if (thumbUrl.isBlank()) thumb.visibility = View.GONE
-        else thumb.load(thumbUrl) {
-            crossfade(true)
-            listener(onError = { _, _ -> thumb.visibility = View.GONE })
-        }
         findViewById<TextView>(R.id.ep_badge).text = "EP $number"
         findViewById<TextView>(R.id.ep_series_title).text = title
     }

@@ -259,8 +259,9 @@
   compacto (botones de 46/58 dp, menos relleno), su degradado más suave (65 %) y se oculta a los 3 s.
 - **Pantalla de carga:** fondo = el BACKDROP de la serie y solo si es nítido (si `backdropUrl` no es
   un backdrop —desde *Continuar viendo* llega la portada— se deduce con `AnimeImages.backdropFromCover`);
-  si no, fondo oscuro. Encima, el fotograma del episodio en una tarjeta 16:9 junto a "EP N". Antes
-  estiraba la portada vertical a pantalla completa, borrosa.
+  si no, fondo oscuro. Encima, solo "EP N" y el título de la serie: la tarjeta con el fotograma del
+  episodio se quitó a petición del usuario (2026-11-28). Antes estiraba la portada vertical a pantalla
+  completa, borrosa.
 - **Un solo loader:** `show_buffering="never"` (el spinner de media3 traspasaba el scrim y se veían dos);
   `loading_overlay` (carga inicial) y `buffering_spinner` (re-buffering) nunca coexisten.
 - **⚠️ El reproductor NO toca los DAOs.** Todo el estado local pasa por `LocalRepository` (`private val
