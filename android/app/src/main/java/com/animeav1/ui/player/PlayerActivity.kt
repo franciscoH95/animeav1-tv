@@ -45,6 +45,7 @@ import com.animeav1.viewmodel.BannerViewModel
 import com.animeav1.data.AnimeImages
 import com.animeav1.data.AnimeRepository
 import com.animeav1.data.PlaybackSettings
+import com.animeav1.data.TitleLogos
 import com.animeav1.data.ByseParser
 import com.animeav1.data.LocalRepository
 import com.animeav1.data.StreamUrlParser
@@ -59,6 +60,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @UnstableApi
@@ -375,6 +377,20 @@ class PlayerActivity : FragmentActivity() {
         }
         findViewById<TextView>(R.id.ep_badge).text = "EP $number"
         findViewById<TextView>(R.id.ep_series_title).text = title
+        // El logo de título de la serie, si tiene (ver TitleLogos). La ficha suele estar ya en la
+        // caché del repositorio (se viene de ella o la pide refreshMaxEpisode), y el logo en la de
+        // TitleLogos: casi siempre llega antes de que acabe la carga. Si no, no pasa nada: se queda
+        // el título en texto, que ya está.
+        val logo = findViewById<ImageView>(R.id.ep_logo)
+        lifecycleScope.launch {
+            val malId = runCatching { AnimeRepository.getSeries(slug).malId }
+                .onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return@launch
+            val url = TitleLogos.resolve(malId) ?: return@launch
+            logo.load(url) {
+                crossfade(true)
+                listener(onSuccess = { _, _ -> logo.visibility = View.VISIBLE })
+            }
+        }
     }
 
     private fun setupServerList() {

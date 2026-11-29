@@ -45,6 +45,9 @@ izquierdo + rejilla derecha).
   imagen. ⚠️ **Sin portada cuando hay backdrop nítido** (`showPoster`, decidido en el listener de
   Coil): la imagen ya identifica la serie. Sin backdrop (muchas series recientes) la portada vuelve
   y el bloque de texto recupera sus márgenes, para que sobre el degradado se sepa qué serie es.
+- ⚠️ **Los tiles de episodio se recortan a su contorno** (`clipToOutline = true` en
+  `EpisodeGridAdapter.VH`, el setter; el atributo XML es de API 31): sin eso el fotograma, el
+  degradado y la franja de progreso —rectángulos— asomaban por las esquinas redondeadas del aro de foco.
 - **Logo de título** encima del título (`bindTitleLogo`, 80dp; ver "Logo de título" en
   navigation.md): al cargar, el título del sitio pasa a una línea pequeña debajo. Sin logo, nada cambia.
 - **Botón principal** (`SeriesCta`, mitad pura con tests): dice exactamente qué pasa al pulsarlo —

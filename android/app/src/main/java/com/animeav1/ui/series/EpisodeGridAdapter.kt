@@ -87,6 +87,11 @@ class EpisodeGridAdapter(
         var isWatched = false
 
         init {
+            // ⚠️ Recortar el tile a su contorno redondeado (el de `card_background`): sin esto el
+            // fotograma, el degradado y la franja de progreso —rectángulos— asomaban por fuera de
+            // las esquinas del aro de foco. El atributo XML `clipToOutline` es de API 31; el setter,
+            // de 21. Recorta también el aro (foreground), que tiene el mismo radio: encaja justo.
+            root.clipToOutline = true
             root.setOnClickListener {
                 val pos = bindingAdapterPosition
                 if (pos != RecyclerView.NO_POSITION) onClick(episodes[pos])

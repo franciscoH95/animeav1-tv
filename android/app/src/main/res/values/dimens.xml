@@ -85,5 +85,7 @@
     <!-- Logo de título de la ficha: más grande que el del hero de Inicio, que va a alto fijo. -->
     <dimen name="series_logo_height">80dp</dimen>
     <dimen name="series_logo_max_width">420dp</dimen>
+    <!-- Logo de título en la pantalla de carga de un capítulo. -->
+    <dimen name="player_logo_height">96dp</dimen>
     <dimen name="series_section_gap">20dp</dimen>
 </resources>

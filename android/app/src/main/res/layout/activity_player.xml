@@ -56,6 +56,18 @@
             android:orientation="vertical"
             android:padding="40dp">
 
+            <!-- Logo de título de la serie (como en la ficha; ver TitleLogos). Sale solo si carga. -->
+            <ImageView
+                android:id="@+id/ep_logo"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/player_logo_height"
+                android:maxWidth="@dimen/series_logo_max_width"
+                android:adjustViewBounds="true"
+                android:scaleType="fitStart"
+                android:layout_marginBottom="14dp"
+                android:importantForAccessibility="no"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/ep_badge"
                 android:layout_width="wrap_content"
